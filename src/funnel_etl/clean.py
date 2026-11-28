@@ -40,13 +40,19 @@ def _blank(value: str | None) -> bool:
 # ---------------------------------------------------------------- email (4.1)
 
 _EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[a-z]{2,}$")
+_PLUS_TAG_RE = re.compile(r"\+[^@]*(?=@)")
 
 
 def normalise_email(value: str | None) -> str | None:
-    """Trim and lower-case: ' Stella.K7@Webmail.example' -> 'stella.k7@webmail.example'."""
+    """Trim, lower-case and drop a '+tag' from the local part.
+
+    ' Brian.Langat+ads@Mailbox.example' -> 'brian.langat@mailbox.example'. Tags such as +ads,
+    +fb, +web and +promo mark the campaign a person signed up through; they reach the same
+    inbox, so they must not split one person into several.
+    """
     if _blank(value):
         return None
-    email = value.strip().lower()
+    email = _PLUS_TAG_RE.sub("", value.strip().lower())
     if not _EMAIL_RE.match(email):
         raise RejectRow(Reason.INVALID_EMAIL, f"not an email address: {value!r}")
     return email

@@ -21,6 +21,9 @@ from funnel_etl.clean import (
         ("rose.omondi85@mailbox.example", "rose.omondi85@mailbox.example"),
         ("Stella.kariuki7@Webmail.example", "stella.kariuki7@webmail.example"),
         ("  HASSAN.MUGO1@WEBMAIL.EXAMPLE ", "hassan.mugo1@webmail.example"),
+        ("brian.langat+ads@mailbox.example", "brian.langat@mailbox.example"),  # plus tags
+        ("Isaac.Rotich+FB@Mailbox.example", "isaac.rotich@mailbox.example"),
+        ("a+b+c@x.example", "a@x.example"),
         ("", None),
         ("   ", None),
         (None, None),
@@ -30,7 +33,9 @@ def test_normalise_email(raw, expected):
     assert normalise_email(raw) == expected
 
 
-@pytest.mark.parametrize("raw", ["not-an-email", "a@b", "two@@at.example", "sp ace@x.example"])
+@pytest.mark.parametrize(
+    "raw", ["not-an-email", "a@b", "two@@at.example", "sp ace@x.example", "+ads@x.example"]
+)
 def test_invalid_email_is_rejected(raw):
     with pytest.raises(RejectRow) as err:
         normalise_email(raw)

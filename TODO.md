@@ -68,7 +68,7 @@ Legend: `[ ]` open, `[x]` done.
 
 ## Phase 4: Cleaning rules (Task 2.2)
 
-- [x] 4.1 Email: trim + lowercase + format validation; invalid -> reject `INVALID_EMAIL`
+- [x] 4.1 Email: trim + lowercase + strip `+tag` (+ads, +fb, +web, +promo) + format validation; invalid -> reject `INVALID_EMAIL`
 - [x] 4.2 Phone: normalise to E.164 `+2547...` / `+2541...`; invalid -> null + flag
 - [x] 4.3 Dates: multi-format, day-first rule, `MM-DD-YYYY` only when day>12; unparseable -> reject `BAD_DATE`
 - [x] 4.4 Future dates (> 2026-11-20) -> reject `FUTURE_DATE`

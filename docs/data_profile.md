@@ -102,6 +102,10 @@ Values that match none of the paid-campaign formats:
 - normalised emails used by more than one lead: **1,387**
 - lead rows sharing a normalised email: **2,832**
 - most lead rows for one email: **3**
+- emails with a plus tag (name+tag@domain): **587**
+- plus tags seen: **+ads, +fb, +promo, +web**
+- emails used by more than one lead, ignoring plus tags: **1,470**
+- lead rows sharing an email, ignoring plus tags: **3,006**
 
 ### Phones (1.6, 1.7)
 

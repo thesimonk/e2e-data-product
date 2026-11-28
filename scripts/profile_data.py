@@ -171,6 +171,16 @@ def profile_leads(report: Report, leads: pd.DataFrame, as_of: date) -> None:
     report.bullet("normalised emails used by more than one lead", int((dup > 1).sum()))
     report.bullet("lead rows sharing a normalised email", int(dup[dup > 1].sum()))
     report.bullet("most lead rows for one email", int(dup.max()))
+    tags = leads.email.str.extract(r"(\+[^@]*)@")[0].dropna().str.lower()
+    report.bullet("emails with a plus tag (name+tag@domain)", len(tags))
+    report.bullet("plus tags seen", ", ".join(sorted(set(tags))))
+    untagged = email[has_email].str.replace(r"\+[^@]*@", "@", regex=True).value_counts()
+    report.bullet(
+        "emails used by more than one lead, ignoring plus tags", int((untagged > 1).sum())
+    )
+    report.bullet(
+        "lead rows sharing an email, ignoring plus tags", int(untagged[untagged > 1].sum())
+    )
 
     report.h3("Phones (1.6, 1.7)")
     report.counts(leads.phone.map(shape), "phone shape")
