@@ -36,8 +36,8 @@ Legend: `[ ]` open, `[x]` done.
 
 ## Phase 2: Warehouse design (Task 1.1)
 
-- [ ] 2.1 Schemas: `raw` (as-landed), `staging` (typed/clean), `dw` (star), `ops` (runs, DQ results), `rejects`
-- [ ] 2.2 Naming conventions: `dim_*`, `fct_*`, `stg_*`, `*_key` surrogate, `*_id` natural, `*_kes` money, `*_date_key`
+- [x] 2.1 Schemas: `raw` (as-landed), `staging` (typed/clean), `dw` (star), `ops` (runs, DQ results, rejects)
+- [x] 2.2 Naming conventions: `dim_*`, `fct_*`, `ref_*`, `*_key` surrogate, `*_id` natural, `*_kes` money, `*_date_key`
 - [ ] 2.3 `dim_date` (generated range, e.g. 2024-01-01 to 2027-12-31; month, quarter, ISO week)
 - [ ] 2.4 `dim_person` (email-first, phone-fallback identity; PII columns isolated)
 - [ ] 2.5 `dim_program` as **SCD Type 2** (lineage id, name, `valid_from`, `valid_to`, `is_current`) for the 2026-03-01 rename
@@ -49,7 +49,7 @@ Legend: `[ ]` open, `[x]` done.
 - [ ] 2.11 `fct_payment`: grain: one row per unique transaction; original amount, currency, FX rate, `amount_kes`, `is_refund`
 - [ ] 2.12 `fct_campaign_spend`: grain: one row per campaign per month; `spend_kes`
 - [ ] 2.13 Reference tables: `ref_fx_rate` (static, effective-dated), `ref_program_fee` (effective-dated)
-- [ ] 2.14 `ops.pipeline_run`, `ops.dq_result`, `rejects.rejected_row` (source, row number, raw payload JSONB, reason code, run_id)
+- [ ] 2.14 `ops.pipeline_run`, `ops.dq_result`, `ops.rejects` (source, row number, raw payload JSONB, reason code, run_id)
 - [ ] 2.15 DDL with PKs, FKs, NOT NULL, CHECK, UNIQUE, indexes; grain stated in `COMMENT ON TABLE` for every fact
 - [ ] 2.16 `docs/data_model.md`: Mermaid ER diagram, naming conventions, data dictionary, SCD2 rationale, identity rule, intake rule
 
@@ -86,7 +86,7 @@ Legend: `[ ]` open, `[x]` done.
 - [ ] 4.16 Orphans: applications without matching lead -> keep (person via email) + flag; payments for unknown students -> reject `UNKNOWN_STUDENT`
 - [ ] 4.17 Missing campaign months: no imputation; surfaced as a DQ warning and in user guide
 - [ ] 4.18 Lead intake attribution rule (first intake with `start_date >= created_date + 14 days`)
-- [ ] 4.19 Reason-code catalogue + `rejects.rejected_row` writes for every rule
+- [ ] 4.19 Reason-code catalogue + `ops.rejects` writes for every rule
 - [ ] 4.20 README **Data cleaning rules** section (rule, why, count affected)
 
 ## Phase 5: Data-quality checks & alerting (Task 2.2)

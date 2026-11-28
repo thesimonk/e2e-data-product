@@ -72,6 +72,8 @@ _To be written (TODO 13.6)._
 ```
 data/raw/        source extracts as delivered (synthetic)
 docs/            design and stakeholder documents
+scripts/         one-off tools (data profiling)
+sql/ddl/         warehouse DDL, applied in file-name order
 src/funnel_etl/  pipeline package
 tests/           unit and integration tests
 ```
