@@ -15,3 +15,9 @@ header h1 { font-size: 1.4rem; margin: 0; }
 .kpi .label { font-size: .8rem; color: #52606d; }
 .card { background: #fff; border-radius: 6px; padding: 8px; margin-top: 12px; box-shadow: 0 1px 2px #0001; }
 .note { font-size: .85rem; color: #52606d; margin: 8px 4px; }
+.table-title { font-size: 1rem; margin: 8px 4px; }
+.table-wrap { overflow-x: auto; }
+.table-wrap table { border-collapse: collapse; width: 100%; font-size: 13px; }
+.table-wrap th, .table-wrap td { padding: 6px 8px; border-bottom: 1px solid #e4e7eb; text-align: right; white-space: nowrap; }
+.table-wrap th:first-child, .table-wrap td:first-child, .table-wrap th:nth-child(2), .table-wrap td:nth-child(2) { text-align: left; }
+.table-wrap th { font-weight: 600; background: #f5f6f8; }

@@ -6,9 +6,9 @@ Definitions match sql/queries/q1_funnel_by_intake_program.sql and docs/user_guid
 from __future__ import annotations
 
 import plotly.graph_objects as go
-from dash import dash_table, html
+from dash import html
 
-from funnel_app.charts import COLOURS, empty, figure, kpi, number, pct
+from funnel_app.charts import COLOURS, empty, figure, kpi, number, pct, table
 from funnel_app.data import DataAccess, Filters
 
 STEPS = [
@@ -90,19 +90,10 @@ def render(data: DataAccess, filters: Filters) -> html.Div:
         ("application_to_admitted", "Application to admitted"),
         ("admitted_to_paid", "Admitted to paying"),
     ]
-    table = html.Div(
-        [
-            html.H3("By intake and program", style={"fontSize": "1rem", "margin": "8px 4px"}),
-            dash_table.DataTable(
-                data=rows[[c for c, _ in columns]].to_dict("records"),
-                columns=[{"id": c, "name": n} for c, n in columns],
-                sort_action="native",
-                page_size=15,
-                style_cell={"fontFamily": "inherit", "fontSize": 13, "padding": "6px"},
-                style_header={"fontWeight": "600"},
-            ),
-        ],
-        className="card",
+    for key in ("leads", "applications", "admitted", "paid"):
+        rows[key] = rows[key].map(number)
+    by_intake = table(
+        "By intake and program", rows[[c for c, _ in columns]].to_dict("records"), columns
     )
     note = html.P(
         "Leads are people with a lead for the intake (first intake starting at least 14 days "
@@ -110,4 +101,4 @@ def render(data: DataAccess, filters: Filters) -> html.Div:
         "The date range filters when the lead or application happened.",
         className="note",
     )
-    return html.Div([tiles, funnel_chart, channel_chart, table, note])
+    return html.Div([tiles, funnel_chart, channel_chart, by_intake, note])

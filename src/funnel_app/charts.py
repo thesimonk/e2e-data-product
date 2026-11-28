@@ -56,3 +56,16 @@ def kes(value: float) -> str:
 
 def pct(part: float, whole: float) -> str:
     return f"{100 * part / whole:.1f}%" if whole else "n/a"
+
+
+def table(title: str, rows: list[dict], columns: list[tuple[str, str]]) -> html.Div:
+    """A plain, readable table: one header row, then the rows in the order given."""
+    header = html.Tr([html.Th(name) for _, name in columns])
+    body = [html.Tr([html.Td(row[key]) for key, _ in columns]) for row in rows]
+    return html.Div(
+        [
+            html.H3(title, className="table-title"),
+            html.Div(html.Table([html.Thead(header), html.Tbody(body)]), className="table-wrap"),
+        ],
+        className="card",
+    )
