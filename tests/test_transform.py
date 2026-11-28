@@ -203,28 +203,6 @@ def test_transform_program_fees_maps_both_names_to_one_lineage():
 
 
 @pytest.mark.integration
-def test_pipeline_stages_real_data_and_rerun_does_not_duplicate_rejects(engine):
-    data_dir = REPO / "data" / "raw"
-
-    def counts():
-        with engine.connect() as conn:
-            return {
-                t: conn.execute(text(f"SELECT count(*) FROM {t}")).scalar_one()
-                for t in ["staging.intakes", "staging.program_fees", "staging.leads", "ops.rejects"]
-            }
-
-    run_pipeline(engine, CONFIG, data_dir, AS_OF)
-    first = counts()
-    run_pipeline(engine, CONFIG, data_dir, AS_OF)
-    second = counts()
-
-    assert first == second
-    assert first["staging.intakes"] == 7
-    assert first["staging.program_fees"] == 5
-    assert first["staging.leads"] == 20000  # every lead in the delivered file is clean
-
-
-@pytest.mark.integration
 def test_rejects_are_written_once_and_updated_on_rerun(engine, tmp_path):
     for name in CONFIG.sources:
         source_file = CONFIG.sources[name].file

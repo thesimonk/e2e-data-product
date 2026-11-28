@@ -42,6 +42,22 @@ def engine():
 
 
 @pytest.fixture
+def clean_engine(engine):
+    """The session database emptied of all data, for tests that assert exact table contents.
+    DDL is re-applied afterwards to restore its seed rows (dim_date, Unattributed campaign)."""
+    with engine.begin() as conn:
+        tables = conn.execute(
+            text(
+                "SELECT string_agg(format('%I.%I', schemaname, tablename), ', ') FROM pg_tables "
+                "WHERE schemaname IN ('raw', 'staging', 'dw', 'ops')"
+            )
+        ).scalar_one()
+        conn.execute(text(f"TRUNCATE {tables} RESTART IDENTITY CASCADE"))
+    apply_ddl(engine)
+    return engine
+
+
+@pytest.fixture
 def run_id(engine):
     """A pipeline run row, needed because raw and ops tables reference ops.pipeline_run."""
     rid = str(uuid.uuid4())

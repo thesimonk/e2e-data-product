@@ -10,6 +10,7 @@ from sqlalchemy import Connection, Engine
 from funnel_etl.config import PipelineConfig
 from funnel_etl.extract import ExtractResult, extract_source
 from funnel_etl.identity import resolve_identities
+from funnel_etl.load import load_warehouse
 from funnel_etl.log import log_step
 from funnel_etl.mapping import NameMapper
 from funnel_etl.rejects import write_rejects
@@ -109,7 +110,7 @@ def run_pipeline(
     the run is marked failed with the error, and the error is raised again.
     """
     run_id = start_run(engine, trigger, as_of)
-    step_counts: dict = {"extract": {}, "transform": {}}
+    step_counts: dict = {"extract": {}, "transform": {}, "load": {}}
     try:
         with engine.begin() as conn:
             extracted = {}
@@ -121,6 +122,7 @@ def run_pipeline(
                     "rows_out": result.rows_inserted,
                 }
             _transform(conn, config, extracted, as_of, run_id, step_counts["transform"])
+            step_counts["load"] = load_warehouse(conn, config, NameMapper(config))
     except Exception as exc:
         finish_run(engine, run_id, step_counts, error=exc)
         raise
