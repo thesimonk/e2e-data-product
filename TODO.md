@@ -12,9 +12,9 @@ Legend: `[ ]` open, `[x]` done, **(D)** = decision with a proposed default, conf
 
 ## Phase 0: Repository & environment setup
 
-- [ ] 0.1 Add `TODO.md` (this file) and `.gitignore` (Python, venv, `.env`, caches, logs, generated data, local DB files)
-- [ ] 0.2 **(D)** Stack: PostgreSQL 16, Python 3.12, pandas, SQLAlchemy + psycopg, pandera, Flask + Dash, pytest, ruff
-- [ ] 0.3 **(D)** Orchestrator: Prefect (lightweight, Python-native retries) vs Airflow (heavier) vs cron
+- [x] 0.1 Add `TODO.md` (this file) and `.gitignore` (Python, venv, `.env`, caches, logs, generated data, local DB files)
+- [x] 0.2 Stack: PostgreSQL 16, Python 3.12, pandas, SQLAlchemy + psycopg, pandera, Flask + Dash, pytest, ruff (see `docs/decisions.md`)
+- [x] 0.3 Orchestrator: Prefect (see `docs/decisions.md`)
 - [ ] 0.4 Environment: install Docker Engine + Compose plugin locally (currently **missing**); local Python 3.14 → pin 3.12 in Docker/CI
 - [ ] 0.5 `pyproject.toml` (package metadata, dependencies, ruff + pytest config); `src/` layout
 - [ ] 0.6 `Makefile` with `setup`, `up`, `down`, `pipeline`, `test`, `lint`, `perf` targets
