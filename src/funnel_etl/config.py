@@ -34,10 +34,36 @@ class Thresholds(BaseModel):
     freshness_max_days: int = Field(gt=0)
 
 
+class ChannelConfig(BaseModel):
+    paid: bool
+    aliases: list[str]
+
+
+class PlatformConfig(BaseModel):
+    channel: str
+    aliases: list[str]
+
+
+class TopicConfig(BaseModel):
+    program: str | None  # program lineage, or None for brand campaigns
+    aliases: list[str]
+
+
+class CampaignConfig(BaseModel):
+    platforms: dict[str, PlatformConfig]
+    topics: dict[str, TopicConfig]
+    offline: dict[str, str]  # campaign name -> channel
+    unattributed: list[str]
+
+
 class PipelineConfig(BaseModel):
     sources: dict[str, SourceConfig]
     fx_rates: list[FxRate]
     thresholds: Thresholds
+    programs: dict[str, list[str]]  # lineage -> spellings
+    channels: dict[str, ChannelConfig]
+    campaigns: CampaignConfig
+    statuses: list[str]
 
     @field_validator("fx_rates")
     @classmethod

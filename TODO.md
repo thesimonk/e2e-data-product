@@ -72,10 +72,10 @@ Legend: `[ ]` open, `[x]` done.
 - [x] 4.2 Phone: normalise to E.164 `+2547...` / `+2541...`; invalid -> null + flag
 - [x] 4.3 Dates: multi-format, day-first rule, `MM-DD-YYYY` only when day>12; unparseable -> reject `BAD_DATE`
 - [x] 4.4 Future dates (> 2026-11-20) -> reject `FUTURE_DATE`
-- [ ] 4.5 Program mapping: all variants -> canonical + lineage; ambiguous `SE`/`Software Eng` resolved by event date vs 2026-03-01
-- [ ] 4.6 Source -> channel mapping
-- [ ] 4.7 Lead campaign -> `campaigns.csv` campaign matching (slug / code / long form); blank & `N/A` -> Unattributed
-- [ ] 4.8 Status normalisation (trim + title case) against accepted set {Applied, Admitted, Enrolled, Rejected, Withdrawn}
+- [x] 4.5 Program mapping: all variants -> canonical + lineage; ambiguous `SE`/`Software Eng` resolved by event date vs 2026-03-01
+- [x] 4.6 Source -> channel mapping
+- [x] 4.7 Lead campaign -> `campaigns.csv` campaign matching (slug / code / long form); blank & `N/A` -> Unattributed
+- [x] 4.8 Status normalisation (trim + title case) against accepted set {Applied, Admitted, Enrolled, Rejected, Withdrawn}
 - [ ] 4.9 Name normalisation (title case)
 - [ ] 4.10 Person resolution: email first, phone fallback; link applications (lead_id -> else email) and payments (application_id -> else email)
 - [ ] 4.11 Lead de-dup by normalised email, keep latest `updated_at`; losers kept in `fct_lead` flagged (not silently dropped)

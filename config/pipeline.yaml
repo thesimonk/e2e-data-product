@@ -45,3 +45,57 @@ fx_rates:
 thresholds:
   intake_lead_days: 14
   freshness_max_days: 14
+
+# ---------------------------------------------------------------- name mappings
+# Matching ignores case and repeated spaces. To accept a new spelling, add it to `aliases`
+# and re-run; rows rejected for an unknown value are picked up again.
+
+# Program lineage -> spellings. A lineage is one program across renames; the name in use on a
+# given date comes from program_fees.csv (Software Engineering became Full-Stack Software
+# Engineering on 2026-03-01).
+programs:
+  software-engineering: [Software Engineering, Full-Stack Software Engineering, Software Eng, SE]
+  data-science: [Data Science, DS]
+  cybersecurity: [Cybersecurity, Cyber Security, Cyber]
+  uiux-design: [UI/UX Design, UI/UX, UX Design]
+
+# Channel -> lead `source` spellings. Paid channels are the ones with spend in campaigns.csv.
+channels:
+  Facebook: {paid: true, aliases: [Facebook, FB, Facebook Ads]}
+  Google Ads: {paid: true, aliases: [Google Ads, Google]}
+  Instagram: {paid: true, aliases: [Instagram, IG]}
+  LinkedIn: {paid: true, aliases: [LinkedIn, LI]}
+  TikTok: {paid: true, aliases: [TikTok, Tik Tok, TT]}
+  Organic: {paid: false, aliases: [Organic]}
+  Referral: {paid: false, aliases: [Referral]}
+  WhatsApp: {paid: false, aliases: [WhatsApp]}
+  Events: {paid: false, aliases: [Events]}
+
+# Lead campaign text -> campaigns.csv name "<Platform> - <Topic>".
+# Formats seen: facebook-data-science-2026-05, FB_Jan_DS, Facebook January - Data Science.
+campaigns:
+  platforms:
+    Facebook: {channel: Facebook, aliases: [facebook, fb]}
+    Google: {channel: Google Ads, aliases: [google, googleads, ga]}
+    Instagram: {channel: Instagram, aliases: [instagram, ig]}
+    LinkedIn: {channel: LinkedIn, aliases: [linkedin, li]}
+    TikTok: {channel: TikTok, aliases: [tiktok, tt]}
+  topics:
+    Data Science: {program: data-science, aliases: [data science, data-science, ds]}
+    Software Engineering:
+      program: software-engineering
+      aliases: [software engineering, software-engineering, se]
+    UI/UX Design: {program: uiux-design, aliases: [ui/ux design, uiux-design, ux]}
+    Cybersecurity: {program: cybersecurity, aliases: [cybersecurity, cs]}
+    Brand Awareness: {program: null, aliases: [brand awareness, brand-awareness, brand]}
+  # Offline campaigns keep their own name; value is the channel they belong to.
+  offline:
+    Referral Program: Referral
+    WhatsApp Broadcast: WhatsApp
+    Career Fair UoN: Events
+    Open Day Ngong Lane: Events
+    Open Day Westlands: Events
+    Nairobi Tech Expo 2026: Events
+  unattributed: ["", N/A]
+
+statuses: [Applied, Admitted, Enrolled, Rejected, Withdrawn]
