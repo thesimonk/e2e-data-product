@@ -1,2 +1,2 @@
-# Keep source extracts byte-for-byte as delivered (one has CRLF line endings)
+# Keep source extracts byte-for-byte as delivered (all use CRLF line endings)
 data/raw/** -text

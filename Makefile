@@ -3,7 +3,7 @@ VENV   := .venv
 BIN    := $(VENV)/bin
 
 .DEFAULT_GOAL := help
-.PHONY: help setup lint format test clean
+.PHONY: help setup lint format test profile clean
 
 help: ## Show available commands
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-10s %s\n", $$1, $$2}'
@@ -25,6 +25,9 @@ format: ## Auto-fix lint issues and format code
 
 test: ## Run the test suite
 	$(BIN)/pytest
+
+profile: ## Profile the raw extracts into docs/data_profile.md
+	$(BIN)/python scripts/profile_data.py --data-dir data/raw --out docs/data_profile.md
 
 clean: ## Remove the virtualenv and caches
 	rm -rf $(VENV) .pytest_cache .ruff_cache
