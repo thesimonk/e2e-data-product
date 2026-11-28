@@ -103,13 +103,13 @@ Legend: `[ ]` open, `[x]` done.
 
 ## Phase 6: Analytical SQL (Task 1.2)
 
-- [ ] 6.1 Metric definitions: admitted = Admitted+Enrolled+Withdrawn; paid = net payments > 0; enrolled = paid student
-- [ ] 6.2 Q1 Funnel by intake & program (leads -> applications -> admitted -> paid, step conversion rates)
-- [ ] 6.3 Q2 Cost per lead & per enrolled student by channel and month + 3-month rolling average
-- [ ] 6.4 Q3 Collected vs expected fees per intake, net of refunds, KES
-- [ ] 6.5 Q4 Days lead -> application -> first payment per person; median & p90 by program
-- [ ] 6.6 Q5 Duplicate leads by normalised email, keep latest via `ROW_NUMBER()`
-- [ ] 6.7 Queries stored in `sql/queries/*.sql` with CTEs/window functions + tested against fixture
+- [x] 6.1 Metric definitions (docs/decisions.md D7): admitted = Admitted+Enrolled+Withdrawn; paid = net payments > 0; expected fee = fee for the name applied under
+- [x] 6.2 Q1 Funnel by intake & program (leads -> applications -> admitted -> paid, step conversion rates)
+- [x] 6.3 Q2 Cost per lead & per enrolled student by channel and month + 3-month rolling average
+- [x] 6.4 Q3 Collected vs expected fees per intake, net of refunds, KES
+- [x] 6.5 Q4 Days lead -> application -> first payment per person; median & p90 by program
+- [x] 6.6 Q5 Duplicate leads by normalised email, keep latest via `ROW_NUMBER()`
+- [x] 6.7 Queries stored in `sql/queries/*.sql` with CTEs/window functions + tested against fixture
 
 ## Phase 7: Performance (Task 1.3)
 

@@ -81,3 +81,24 @@ Known, accepted issues (missing campaign months) are warnings so alerts stay mea
 - Great Expectations: heavy to set up and explain for about 50 checks.
 - pandera: validates dataframes, which the transform rules already do row by row.
 - dbt tests: would need dbt for the models too (see D1).
+
+## D7. Metric definitions
+
+The SQL in `sql/queries/` is the source of truth; each file starts with its definitions.
+
+| Metric | Definition | Why |
+| --- | --- | --- |
+| Leads | Distinct people with a lead in the intake and program | 1,470 people have more than one lead record; counting records would inflate the funnel |
+| Admitted | Admitted, Enrolled or Withdrawn | All three were offered a place |
+| Paid | Payments minus refunds above zero | A fully refunded student is not a paying student |
+| Channel of a student | Channel of the application's own lead, else of the person's first lead | The lead the application came from is the best evidence of what brought them in |
+| Expected fees | Fee for every Enrolled application, at the fee for the program name the student applied under | The payments show students pay the price in force when they applied: all 119 March-intake students who applied before the 2026-03-01 rename paid the old 200,000 KES |
+| Outstanding | Fee minus net paid per Enrolled application; under 5 KES counts as paid | USD instalments converted at 129 KES leave rounding differences of up to 1.14 KES; real shortfalls start near 10,000 KES |
+| Collected | All payments minus all refunds, split into Enrolled and kept-from-withdrawals | Withdrawn students' unrefunded payments are real revenue, but they are not fees "expected" from anyone |
+| Rolling 3-month cost | Spend over three months divided by leads (or enrolled) over the same months | A ratio of sums, so one quiet month does not swing the figure |
+
+**Rejected:**
+- Expected fees at the fee in effect on the intake start date. Tried first; it showed 1.19M KES
+  "outstanding" for the March 2026 intake that nobody owes.
+- Counting Admitted (unpaid) students in expected fees. They have not committed; including them
+  would make outstanding mostly people who never enrolled.
