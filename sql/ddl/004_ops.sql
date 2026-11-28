@@ -50,7 +50,7 @@ COMMENT ON TABLE ops.dq_result IS 'One row per data-quality check per pipeline r
 
 CREATE TABLE IF NOT EXISTS ops.rejects (
     reject_id          bigint      GENERATED ALWAYS AS IDENTITY,
-    source_name        text        NOT NULL,  -- leads, applications, payments or campaigns
+    source_name        text        NOT NULL,  -- source extract name, e.g. leads
     record_hash        text        NOT NULL,  -- sha256 of the raw row; same row, same hash across runs
     reason_code        text        NOT NULL,  -- e.g. FUTURE_DATE, DUPLICATE_TXN, UNKNOWN_STUDENT
     reason_detail      text,
@@ -64,7 +64,9 @@ CREATE TABLE IF NOT EXISTS ops.rejects (
     CONSTRAINT uq_rejects_record UNIQUE (source_name, record_hash, reason_code),
     CONSTRAINT fk_rejects_first_run_id FOREIGN KEY (first_run_id) REFERENCES ops.pipeline_run (run_id),
     CONSTRAINT fk_rejects_last_run_id FOREIGN KEY (last_run_id) REFERENCES ops.pipeline_run (run_id),
-    CONSTRAINT ck_rejects_source_name CHECK (source_name IN ('leads', 'applications', 'payments', 'campaigns')),
+    CONSTRAINT ck_rejects_source_name CHECK (
+        source_name IN ('leads', 'applications', 'payments', 'campaigns', 'program_fees', 'intakes')
+    ),
     CONSTRAINT ck_rejects_reason_code CHECK (reason_code ~ '^[A-Z][A-Z_]*$'),
     CONSTRAINT ck_rejects_row_number CHECK (source_row_number >= 1)
 );

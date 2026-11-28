@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import re
 from datetime import date, datetime
+from decimal import Decimal, InvalidOperation
 from enum import StrEnum
 
 
@@ -22,6 +23,11 @@ class Reason(StrEnum):
     UNKNOWN_PROGRAM = "UNKNOWN_PROGRAM"
     UNKNOWN_CHANNEL = "UNKNOWN_CHANNEL"
     INVALID_STATUS = "INVALID_STATUS"
+    MISSING_VALUE = "MISSING_VALUE"
+    NO_CONTACT = "NO_CONTACT"
+    DUPLICATE_KEY = "DUPLICATE_KEY"
+    INVALID_INTAKE = "INVALID_INTAKE"
+    BAD_AMOUNT = "BAD_AMOUNT"
 
 
 class RejectRow(ValueError):
@@ -35,6 +41,38 @@ class RejectRow(ValueError):
 
 def _blank(value: str | None) -> bool:
     return value is None or value.strip() == ""
+
+
+def required(value: str | None, field: str) -> str:
+    """Trimmed value, or reject the row when a required field is blank."""
+    if _blank(value):
+        raise RejectRow(Reason.MISSING_VALUE, f"{field} is blank")
+    return value.strip()
+
+
+# ---------------------------------------------------------------- names (4.9)
+
+
+def normalise_name(value: str | None) -> str | None:
+    """Single spaces and title case: '  MARY   WANJIKU ' -> 'Mary Wanjiku'."""
+    if _blank(value):
+        return None
+    return " ".join(value.split()).title()
+
+
+# ---------------------------------------------------------------- amounts
+
+
+def parse_amount(value: str | None, field: str) -> Decimal:
+    """Parse a plain number such as '200000', '387.60' or '-50,000'. Blank or text is rejected."""
+    text = required(value, field).replace(",", "")
+    try:
+        amount = Decimal(text)
+    except InvalidOperation:
+        raise RejectRow(Reason.BAD_AMOUNT, f"{field} is not a number: {value!r}") from None
+    if not amount.is_finite():
+        raise RejectRow(Reason.BAD_AMOUNT, f"{field} is not a number: {value!r}")
+    return amount
 
 
 # ---------------------------------------------------------------- email (4.1)
