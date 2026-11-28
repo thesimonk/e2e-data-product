@@ -18,7 +18,7 @@ Legend: `[ ]` open, `[x]` done, **(D)** = decision with a proposed default, conf
 - [x] 0.4 Environment: Docker Engine 29.1 + Compose 2.40 installed; local Python is 3.14, so 3.12 is pinned in Docker/CI (11.1, 11.5)
 - [x] 0.5 `pyproject.toml` (package metadata, dependencies, ruff + pytest config); `src/` layout
 - [x] 0.6 `Makefile` with `setup`, `lint`, `format`, `test`, `clean` (`up`, `down`, `pipeline`, `perf` added with the files they run)
-- [ ] 0.7 Copy provided CSVs + `README_data.md` into `data/raw/` (synthetic data; needed for clean-machine run). Do **not** commit the project brief PDF
+- [x] 0.7 Copy provided CSVs + `README_data.md` into `data/raw/` (synthetic data; needed for clean-machine run). Brief PDF stays out of Git
 - [ ] 0.8 `.env.example` with every config variable (no secrets)
 - [ ] 0.9 README skeleton with every required heading (setup, architecture, decisions, data cleaning rules, orchestration, limitations, release & rollback, AI use)
 - [ ] 0.10 Draft clarifying questions for the hiring team (instructions say "ask by email"): reviewer sends them
@@ -36,7 +36,7 @@ Legend: `[ ]` open, `[x]` done, **(D)** = decision with a proposed default, conf
 - [ ] 1.9 applications: `decision_date < applied_date`, decision dates in future, intake values vs `intakes.csv`, status vs payments consistency (Enrolled without payment, payments on Rejected)
 - [ ] 1.10 payments: currency case (`kes`/`usd`), type case (`Payment`, `REFUND`), 284 duplicate `transaction_id`s (exact vs conflicting), 180 unknown `application_id` + 85 blank, refund sign check, amount outliers, future dates
 - [ ] 1.11 campaigns: spend text (`Ksh 50,500`, `KSh. 21,000`, `KES 16,000`, `$405`, `USD 340`, bare `15000`), 84 blank currency, currency/symbol conflicts, missing months per campaign
-- [ ] 1.12 reference: program rename `Software Engineering` → `Full-Stack Software Engineering` on 2026-03-01; fee change 200k → 210k
+- [ ] 1.12 reference: `intakes.csv` has CRLF line endings (others LF); program rename `Software Engineering` → `Full-Stack Software Engineering` on 2026-03-01; fee change 200k → 210k
 
 ## Phase 2: Warehouse design (Task 1.1)
 
