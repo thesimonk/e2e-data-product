@@ -68,10 +68,10 @@ Legend: `[ ]` open, `[x]` done.
 
 ## Phase 4: Cleaning rules (Task 2.2)
 
-- [ ] 4.1 Email: trim + lowercase + format validation; invalid -> reject `INVALID_EMAIL`
-- [ ] 4.2 Phone: normalise to E.164 `+2547...` / `+2541...`; invalid -> null + flag
-- [ ] 4.3 Dates: multi-format, day-first rule, `MM-DD-YYYY` only when day>12; unparseable -> reject `BAD_DATE`
-- [ ] 4.4 Future dates (> 2026-11-20) -> reject `FUTURE_DATE`
+- [x] 4.1 Email: trim + lowercase + format validation; invalid -> reject `INVALID_EMAIL`
+- [x] 4.2 Phone: normalise to E.164 `+2547...` / `+2541...`; invalid -> null + flag
+- [x] 4.3 Dates: multi-format, day-first rule, `MM-DD-YYYY` only when day>12; unparseable -> reject `BAD_DATE`
+- [x] 4.4 Future dates (> 2026-11-20) -> reject `FUTURE_DATE`
 - [ ] 4.5 Program mapping: all variants -> canonical + lineage; ambiguous `SE`/`Software Eng` resolved by event date vs 2026-03-01
 - [ ] 4.6 Source -> channel mapping
 - [ ] 4.7 Lead campaign -> `campaigns.csv` campaign matching (slug / code / long form); blank & `N/A` -> Unattributed
