@@ -269,7 +269,7 @@ One row per day, 2024-01-01 to 2027-12-31. `date_key` is `YYYYMMDD`; also `year`
 | `program_key` | bigint | Program version in effect on `applied_date` |
 | `intake_key` | bigint | Intake applied for |
 | `status` | text | Applied, Admitted, Enrolled, Rejected or Withdrawn |
-| `applied_date_key` | integer | Date applied |
+| `applied_date_key` | integer | Date applied; NULL when the source date was impossible (a future date) |
 | `decision_date_key` | integer | Date decided; NULL while awaiting a decision |
 | `is_admitted` | boolean | Offered a place: Admitted, Enrolled or Withdrawn |
 | `is_enrolled` | boolean | Status is Enrolled |

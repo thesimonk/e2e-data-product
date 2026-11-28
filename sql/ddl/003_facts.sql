@@ -39,7 +39,7 @@ CREATE TABLE IF NOT EXISTS dw.fct_application (
     program_key        bigint   NOT NULL,  -- program version in effect on applied_date
     intake_key         bigint   NOT NULL,  -- intake chosen on the application
     status             text     NOT NULL,
-    applied_date_key   integer  NOT NULL,
+    applied_date_key   integer,            -- NULL when the source date was impossible (flagged in staging)
     decision_date_key  integer,            -- NULL while awaiting a decision
     is_admitted        boolean  GENERATED ALWAYS AS (status IN ('Admitted', 'Enrolled', 'Withdrawn')) STORED,
     is_enrolled        boolean  GENERATED ALWAYS AS (status = 'Enrolled') STORED,

@@ -59,7 +59,7 @@ Legend: `[ ]` open, `[x]` done.
 - [x] 3.2 Config outside code: `config/pipeline.yaml` (sources, FX, thresholds) + env vars via `settings.py`; no hard-coded paths/credentials
 - [x] 3.3 Structured JSON logging: `run_id`, step, source, rows in/out/rejected
 - [x] 3.4 Extract: land CSVs as text into `raw.*` with `run_id`, `source_file`, `file_sha256`, `row_number`, `loaded_at` (append-only)
-- [ ] 3.5 Transform: raw -> `staging.*` (typed, normalised), never in place (done: intakes, program_fees, leads)
+- [ ] 3.5 Transform: raw -> `staging.*` (typed, normalised), never in place (done: intakes, program_fees, leads, applications)
 - [ ] 3.6 Load: upsert (`INSERT ... ON CONFLICT DO UPDATE`) into dims and facts; SCD2 merge for program
 - [ ] 3.7 Idempotency: same input twice -> identical warehouse state (file-hash skip + natural-key upserts)
 - [ ] 3.8 Incremental: a file with only new/changed rows merges correctly (change detection via `updated_at` / row hash)
@@ -77,13 +77,13 @@ Legend: `[ ]` open, `[x]` done.
 - [x] 4.7 Lead campaign -> `campaigns.csv` campaign matching (slug / code / long form); blank & `N/A` -> Unattributed
 - [x] 4.8 Status normalisation (trim + title case) against accepted set {Applied, Admitted, Enrolled, Rejected, Withdrawn}
 - [x] 4.9 Name normalisation (title case)
-- [ ] 4.10 Person resolution: email first, phone fallback; link applications (lead_id -> else email) and payments (application_id -> else email)
+- [ ] 4.10 Person resolution: email first, phone fallback; link applications (lead_id -> else email) and payments (application_id -> else email) (done: leads, applications)
 - [ ] 4.11 Lead de-dup by normalised email, keep latest `updated_at`; losers kept in `fct_lead` flagged (not silently dropped)
 - [ ] 4.12 Transaction de-dup: exact duplicates -> reject `DUPLICATE_TXN`; conflicting duplicates -> rule + reject reason
 - [ ] 4.13 Currency: uppercase; USD -> KES via `ref_fx_rate` (129, documented, versioned in repo)
 - [ ] 4.14 Campaign spend parsing: strip symbols/commas; infer currency from symbol when column blank; conflicts -> reject
 - [ ] 4.15 Refunds: normalise type; enforce negative sign; reduce collected revenue; never counted as paying students
-- [ ] 4.16 Orphans: applications without matching lead -> keep (person via email) + flag; payments for unknown students -> reject `UNKNOWN_STUDENT`
+- [ ] 4.16 Orphans: applications without matching lead -> keep (person via email) + flag (done); payments for unknown students -> reject `UNKNOWN_STUDENT`
 - [ ] 4.17 Missing campaign months: no imputation; surfaced as a DQ warning and in user guide
 - [x] 4.18 Lead intake attribution rule (first intake with `start_date >= created_date + 14 days`)
 - [x] 4.19 Reason-code catalogue + `ops.rejects` writes for every rule

@@ -184,3 +184,55 @@ def write_staging(conn: Connection, table: str, df: pd.DataFrame) -> int:
     )
     conn.execute(sql, df.astype(object).where(df.notna(), None).to_dict("records"))
     return len(df)
+
+
+# ---------------------------------------------------------------- applications
+
+
+def transform_applications(
+    raw: pd.DataFrame,
+    columns: list[str],
+    mapper: NameMapper,
+    intake_codes: set[str],
+    lead_ids: set[str],
+    as_of: date,
+) -> TransformResult:
+    """Clean applications. An applied or decision date that cannot be right is blanked and
+    flagged, not rejected: the status and its payments are still trusted for the funnel and
+    revenue, only the timing is doubtful."""
+
+    def rule(row: Row) -> dict:
+        application_id = required(row["application_id"], "application_id")
+        lead_id = row["lead_id"].strip() or None
+        lead_matched = lead_id in lead_ids
+        email = normalise_email(row["email"])
+        if email is None and not lead_matched:
+            raise RejectRow(Reason.NO_CONTACT, "no email and no matching lead_id")
+        intake = required(row["intake"], "intake")
+        if intake not in intake_codes:
+            raise RejectRow(Reason.INVALID_INTAKE, f"intake not in intakes.csv: {intake!r}")
+        applied = parse_date(required(row["applied_date"], "applied_date"))
+        applied_issue = None
+        if applied > as_of:  # a year typo in the source (e.g. 2027 for 2026)
+            applied, applied_issue = None, "FUTURE"
+        decided = parse_date(row["decision_date"])
+        decided_issue = None
+        if decided is not None and decided > as_of:
+            decided, decided_issue = None, "FUTURE"
+        elif decided is not None and applied is not None and decided < applied:
+            decided, decided_issue = None, "BEFORE_APPLIED"
+        return {
+            "application_id": application_id,
+            "lead_id": lead_id,
+            "lead_matched": lead_matched,
+            "email": email,
+            "program_lineage": mapper.program_lineage(row["program"]),
+            "intake_code": intake,
+            "status": mapper.status(row["status"]),
+            "applied_date": applied,
+            "applied_date_issue": applied_issue,
+            "decision_date": decided,
+            "decision_date_issue": decided_issue,
+        }
+
+    return apply_rules(raw, columns, rule, key=("application_id",))

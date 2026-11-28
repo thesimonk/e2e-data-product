@@ -46,3 +46,20 @@ The table is effective-dated, so monthly rates can be added later without code c
 
 **Rejected:** structlog. It is good, but the standard library covers what is needed here with
 one less dependency.
+
+## D5. Impossible dates on applications
+
+**Choice:** keep the application and blank only the impossible date, recording why in
+`applied_date_issue` or `decision_date_issue` (FUTURE or BEFORE_APPLIED).
+
+**Why:** 20 applications have an applied date about a year after the as-of date (for example
+applied 2027-01-03, decided 2026-01-27), almost certainly a year typo. Ten are Enrolled and
+they carry 35 payments worth about KES 1.86M. The status and payments are trustworthy; only the
+timing is not. Keeping them keeps the funnel and revenue complete, and the flag keeps the
+problem visible. These rows are left out of time-to-convert figures.
+
+**Rejected:**
+- Quarantining the whole application: its payments would be quarantined too, understating
+  revenue until the source is fixed.
+- Correcting the year automatically: it fits 19 of the 20, but the pipeline would be inventing a
+  value that nobody entered.

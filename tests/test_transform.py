@@ -13,6 +13,7 @@ from funnel_etl.mapping import NameMapper
 from funnel_etl.pipeline import run_pipeline
 from funnel_etl.transform import (
     attribute_intake,
+    transform_applications,
     transform_intakes,
     transform_leads,
     transform_program_fees,
@@ -246,3 +247,98 @@ def test_rejects_are_written_once_and_updated_on_rerun(engine, tmp_path):
     assert len(rows) == 1
     assert rows[0].reason_code == "UNKNOWN_PROGRAM"
     assert (str(rows[0].first_run_id), str(rows[0].last_run_id)) == (first_run, second_run)
+
+
+# ---------------------------------------------------------------- applications
+
+APP_COLS = CONFIG.sources["applications"].columns
+INTAKE_CODES = {"2026-01", "2026-03", "2026-05"}
+
+
+def application(**overrides: str) -> list[str]:
+    row = {
+        "application_id": "APP-1",
+        "lead_id": "L-1",
+        "email": "Ann.B+ads@Mail.example",
+        "program": "Software Eng",
+        "intake": "2026-03",
+        "status": "ENROLLED ",
+        "applied_date": "2026-02-01",
+        "decision_date": "10/02/2026",
+    }
+    row.update(overrides)
+    return [row[c] for c in APP_COLS]
+
+
+def run_apps(*rows, lead_ids=frozenset({"L-1"})):
+    raw = raw_frame(APP_COLS, list(rows))
+    return transform_applications(raw, APP_COLS, MAPPER, INTAKE_CODES, set(lead_ids), AS_OF)
+
+
+def test_transform_applications_cleans_every_field():
+    result = run_apps(application())
+
+    assert result.rejects.empty
+    row = result.clean.iloc[0]
+    assert row["email"] == "ann.b@mail.example"
+    assert row["lead_matched"]
+    assert row["program_lineage"] == "software-engineering"
+    assert row["status"] == "Enrolled"
+    assert (row["applied_date"], row["decision_date"]) == (date(2026, 2, 1), date(2026, 2, 10))
+    assert row["decision_date_issue"] is None
+    assert row["applied_date_issue"] is None
+
+
+@pytest.mark.parametrize(
+    "decision, issue",
+    [("2026-01-15", "BEFORE_APPLIED"), ("2026-12-01", "FUTURE")],
+)
+def test_impossible_decision_date_is_blanked_and_flagged_not_rejected(decision, issue):
+    result = run_apps(application(decision_date=decision))
+
+    assert result.rejects.empty
+    row = result.clean.iloc[0]
+    assert row["decision_date"] is None
+    assert row["decision_date_issue"] == issue
+
+
+def test_unknown_lead_id_is_kept_and_flagged():
+    result = run_apps(application(lead_id="L-404"), application(application_id="APP-2", lead_id=""))
+
+    assert list(result.clean["lead_matched"]) == [False, False]
+    assert result.clean["lead_id"].iloc[0] == "L-404"
+    assert pd.isna(result.clean["lead_id"].iloc[1])  # blank lead_id becomes missing
+
+
+@pytest.mark.parametrize(
+    "overrides, reason",
+    [
+        ({"intake": "2030-01"}, "INVALID_INTAKE"),
+        ({"status": "Deferred"}, "INVALID_STATUS"),
+        ({"email": "", "lead_id": "L-404"}, "NO_CONTACT"),
+    ],
+)
+def test_bad_applications_are_rejected_with_reason(overrides, reason):
+    result = run_apps(application(**overrides))
+
+    assert result.clean.empty
+    assert list(result.rejects["reason_code"]) == [reason]
+
+
+def test_application_without_email_is_kept_when_lead_matches():
+    result = run_apps(application(email=""))
+
+    assert result.rejects.empty
+    assert result.clean.iloc[0]["email"] is None
+
+
+def test_future_applied_date_is_blanked_and_flagged_and_decision_kept():
+    # Seen in the data: applied 2027-01-03, decided 2026-01-27 (a year typo)
+    result = run_apps(application(applied_date="2027-01-03", decision_date="2026-01-27"))
+
+    assert result.rejects.empty
+    row = result.clean.iloc[0]
+    assert row["applied_date"] is None
+    assert row["applied_date_issue"] == "FUTURE"
+    assert row["decision_date"] == date(2026, 1, 27)
+    assert row["decision_date_issue"] is None

@@ -9,6 +9,7 @@ from sqlalchemy import Connection, Engine
 
 from funnel_etl.config import PipelineConfig
 from funnel_etl.extract import ExtractResult, extract_source
+from funnel_etl.identity import resolve_identities
 from funnel_etl.log import log_step
 from funnel_etl.mapping import NameMapper
 from funnel_etl.rejects import write_rejects
@@ -16,6 +17,7 @@ from funnel_etl.runs import finish_run, start_run
 from funnel_etl.transform import (
     TransformResult,
     read_raw,
+    transform_applications,
     transform_intakes,
     transform_leads,
     transform_program_fees,
@@ -65,7 +67,23 @@ def _transform(
     leads = transform_leads(
         leads_raw, cols, mapper, intakes.clean, as_of, config.thresholds.intake_lead_days
     )
+
+    apps_raw, cols = raw("applications")
+    apps = transform_applications(
+        apps_raw,
+        cols,
+        mapper,
+        intake_codes=set(intakes.clean["intake_code"]),
+        lead_ids=set(leads.clean["lead_id"]),
+        as_of=as_of,
+    )
+
+    leads.clean, apps.clean, people = resolve_identities(leads.clean, apps.clean)
     _stage(conn, "leads", leads, run_id, len(leads_raw), counts)
+    _stage(conn, "applications", apps, run_id, len(apps_raw), counts)
+    write_staging(conn, "people", people)
+    log_step("identity", "people", rows_in=len(leads.clean) + len(apps.clean), rows_out=len(people))
+    counts["people"] = {"rows_out": len(people)}
 
 
 def run_pipeline(
