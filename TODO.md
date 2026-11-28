@@ -19,7 +19,7 @@ Legend: `[ ]` open, `[x]` done, **(D)** = decision with a proposed default, conf
 - [x] 0.5 `pyproject.toml` (package metadata, dependencies, ruff + pytest config); `src/` layout
 - [x] 0.6 `Makefile` with `setup`, `lint`, `format`, `test`, `clean` (`up`, `down`, `pipeline`, `perf` added with the files they run)
 - [x] 0.7 Copy provided CSVs + `README_data.md` into `data/raw/` (synthetic data; needed for clean-machine run). Brief PDF stays out of Git
-- [ ] 0.8 `.env.example` with every config variable (no secrets)
+- [x] 0.8 `.env.example` with every config variable (no secrets)
 - [ ] 0.9 README skeleton with every required heading (setup, architecture, decisions, data cleaning rules, orchestration, limitations, release & rollback, AI use)
 - [ ] 0.10 Draft clarifying questions for the hiring team (instructions say "ask by email"): reviewer sends them
 
