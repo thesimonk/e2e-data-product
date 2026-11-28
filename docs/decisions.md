@@ -26,3 +26,23 @@ A running log of the main technical choices, why they were made, and what was re
 - Airflow: widely used, but needs a webserver, scheduler and metadata database. Too heavy for one pipeline.
 - Dagster: a good fit for asset-based warehouses, but less familiar to most teams.
 - Cron: simplest option, but retries, run history and alerting would all be hand-written.
+
+## D3. Exchange rates
+
+**Choice:** one static rate, 1 USD = 129 KES (the reference rate given with the data), stored in
+`config/pipeline.yaml` and loaded into `dw.ref_fx_rate` with a `valid_from` date.
+
+**Why:** a single documented rate keeps every KES figure reproducible and easy to reconcile with
+Finance. Each fact row stores the rate it used, so a figure can always be explained.
+
+**Rejected:** daily market rates. They need an external feed (this project uses only the data
+provided) and would make the same payment show a different KES value depending on the day.
+The table is effective-dated, so monthly rates can be added later without code changes.
+
+## D4. Logging
+
+**Choice:** Python's standard `logging` with a small JSON formatter. Every line carries the
+`run_id`; each step logs rows in, rows out and rows rejected.
+
+**Rejected:** structlog. It is good, but the standard library covers what is needed here with
+one less dependency.

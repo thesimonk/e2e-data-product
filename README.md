@@ -70,6 +70,7 @@ _To be written (TODO 13.6)._
 ## Repository layout
 
 ```
+config/          pipeline settings (sources, exchange rates, thresholds)
 data/raw/        source extracts as delivered (synthetic)
 docs/            design and stakeholder documents
 scripts/         one-off tools (data profiling)
