@@ -141,18 +141,18 @@ Legend: `[ ]` open, `[x]` done.
 
 ## Phase 10: BI app & dashboard (Part 3)
 
-- [ ] 10.1 Flask app factory with Dash mounted on it (not standalone)
+- [x] 10.1 Flask app factory with Dash mounted on it (not standalone)
 - [ ] 10.2 Data-access layer (all SQL in one module / `.sql` files; callbacks call functions only)
 - [ ] 10.3 Shared filters (intake, program, date range) persisted across pages
 - [ ] 10.4 Admissions funnel view (intake, program, channel)
 - [ ] 10.5 Marketing efficiency view (CPL, cost per enrolled, monthly trend + rolling avg)
 - [ ] 10.6 Revenue view (collected vs outstanding by intake, KES)
 - [ ] 10.7 (Optional) Time-to-convert view for business question 4
-- [ ] 10.8 "Data last refreshed" + latest pipeline status banner on every page
+- [x] 10.8 "Data last refreshed" + latest pipeline status banner on every page
 - [ ] 10.9 Caching + pre-aggregated materialised views; measure < 2 s per view on 1M rows
 - [ ] 10.10 Empty, loading and no-data states
 - [ ] 10.11 Chart standards: titles, labelled axes, KES units, sensible defaults, no decorative chart types
-- [ ] 10.12 Basic auth + roles (finance vs admissions); revenue view restricted to finance; documented SSO hook
+- [x] 10.12 Basic auth + roles (finance vs admissions); revenue view restricted to finance; documented SSO hook
 - [ ] 10.13 App tests (DAL + route smoke tests + auth/role test)
 - [ ] 10.14 `docs/user_guide.md` (one page; metric definitions identical to SQL)
 

@@ -15,6 +15,9 @@ dependencies = [
     "psycopg[binary]>=3.2",
     "PyYAML>=6.0",
     "pydantic-settings>=2.4",
+    "dash>=2.18,<4",
+    "Flask>=3.0",
+    "Flask-Caching>=2.3",
 ]
 
 [project.optional-dependencies]
@@ -31,7 +34,7 @@ dev = [
 funnel-etl = "funnel_etl.cli:main"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/funnel_etl"]
+packages = ["src/funnel_etl", "src/funnel_app"]
 
 [tool.ruff]
 line-length = 100
@@ -43,7 +46,7 @@ select = ["E", "F", "W", "I", "B", "UP", "SIM"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-ra"
+addopts = "-ra -p no:dash"
 markers = [
     "integration: needs a running PostgreSQL database",
 ]

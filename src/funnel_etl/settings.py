@@ -33,6 +33,17 @@ class Settings(BaseSettings):
     smtp_password: SecretStr | None = None
     alert_email_to: str | None = None
 
+    # dashboard
+    app_port: int = 8050
+    flask_secret_key: SecretStr = SecretStr("")
+    # "local": users below log in with a password. "header": trust identity headers set by a
+    # single sign-on proxy in front of the app (see funnel_app/auth.py).
+    auth_mode: str = "local"
+    # Local users as "username:role:password" separated by commas; roles are admissions,
+    # marketing, finance and admin. Only finance and admin see revenue.
+    app_users: SecretStr = SecretStr("")
+    cache_timeout_seconds: int = 3600
+
     @property
     def database_url(self) -> str:
         password = self.postgres_password.get_secret_value()
