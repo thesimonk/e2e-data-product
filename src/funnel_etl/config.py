@@ -16,7 +16,8 @@ from pydantic import BaseModel, Field, field_validator
 
 class SourceConfig(BaseModel):
     file: str
-    key: str  # natural key column, used for de-duplication and upserts
+    key: str  # natural key column(s), used for de-duplication and upserts
+    columns: list[str]  # expected header, in order
 
 
 class FxRate(BaseModel):

@@ -1,25 +1,32 @@
 # Business configuration for the pipeline. Safe to commit: no secrets here.
-# Paths to the files are relative to DATA_DIR (see .env.example).
+# File names are relative to DATA_DIR (see .env.example). `columns` is the expected header;
+# a file with a different header fails the run instead of loading the wrong data.
 
 sources:
   leads:
     file: leads.csv
     key: lead_id
+    columns: [lead_id, email, phone, full_name, program_interest, campaign, source, created_date, updated_at]
   applications:
     file: applications.csv
     key: application_id
+    columns: [application_id, lead_id, email, program, intake, status, applied_date, decision_date]
   payments:
     file: payments.csv
     key: transaction_id
+    columns: [transaction_id, student_email, application_id, amount, currency, payment_date, type]
   campaigns:
     file: campaigns.csv
     key: campaign,month
+    columns: [campaign, channel, month, spend, currency]
   program_fees:
     file: program_fees.csv
     key: program,effective_from
+    columns: [program, effective_from, fee_kes]
   intakes:
     file: intakes.csv
     key: intake
+    columns: [intake, start_date]
 
 # Static exchange-rate table. All reported money is in KES.
 # One USD rate for the whole period keeps numbers stable and easy to reconcile with Finance.

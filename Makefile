@@ -3,7 +3,7 @@ VENV   := .venv
 BIN    := $(VENV)/bin
 
 .DEFAULT_GOAL := help
-.PHONY: help setup lint format test profile clean
+.PHONY: help setup lint format test test-db test-db-down profile clean
 
 help: ## Show available commands
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-10s %s\n", $$1, $$2}'
@@ -25,6 +25,13 @@ format: ## Auto-fix lint issues and format code
 
 test: ## Run the test suite
 	$(BIN)/pytest
+
+test-db: ## Start a throwaway PostgreSQL for integration tests (port 55432)
+	docker run -d --rm --name funnel-test-db -e POSTGRES_PASSWORD=test -p 55432:5432 postgres:16-alpine
+	@until docker exec funnel-test-db pg_isready -U postgres -q; do sleep 1; done
+
+test-db-down: ## Stop the integration-test PostgreSQL
+	docker stop funnel-test-db
 
 profile: ## Profile the raw extracts into docs/data_profile.md
 	$(BIN)/python scripts/profile_data.py --data-dir data/raw --out docs/data_profile.md

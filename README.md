@@ -34,9 +34,14 @@ Run `make help` to list every command. Starting the full stack with Docker Compo
 ## Testing
 
 ```bash
-make test    # all tests
-make lint    # ruff lint and format checks
+make test-db       # start a throwaway PostgreSQL on port 55432 (needs Docker)
+make test          # all tests; database tests are skipped if no database is running
+make test-db-down  # stop it
+make lint          # ruff lint and format checks
 ```
+
+Integration tests create their own temporary database and drop it afterwards. Point them at a
+different server with `TEST_DATABASE_URL`.
 
 ## Architecture
 
