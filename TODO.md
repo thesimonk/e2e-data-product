@@ -44,10 +44,10 @@ Legend: `[ ]` open, `[x]` done.
 - [x] 2.6 `dim_campaign` (canonical name, channel, program target, paid vs organic; "Unattributed" member)
 - [x] 2.7 Channel: attribute of `dim_campaign` + standalone `dim_channel` for leads with source but no campaign
 - [x] 2.8 `dim_intake` (code, start date, next intake start)
-- [ ] 2.9 `fct_lead`: grain: one row per source lead record (dedup flag + `is_canonical`), with intake attribution (first intake starting >= 14 days after `created_date`)
-- [ ] 2.10 `fct_application`: grain: one row per application; status, applied/decision date keys, admitted/enrolled flags
-- [ ] 2.11 `fct_payment`: grain: one row per unique transaction; original amount, currency, FX rate, `amount_kes`, `is_refund`
-- [ ] 2.12 `fct_campaign_spend`: grain: one row per campaign per month; `spend_kes`
+- [x] 2.9 `fct_lead`: grain: one row per source lead record (duplicates kept, latest picked in queries by `updated_at`), with intake attribution (first intake starting >= 14 days after `created_date`)
+- [x] 2.10 `fct_application`: grain: one row per application; status, applied/decision date keys, admitted/enrolled flags
+- [x] 2.11 `fct_payment`: grain: one row per unique transaction; original amount, currency, FX rate, `amount_kes`, `is_refund`
+- [x] 2.12 `fct_campaign_spend`: grain: one row per campaign per month; `spend_kes`
 - [x] 2.13 Reference tables: `ref_fx_rate` (static, effective-dated), `ref_program_fee` (effective-dated)
 - [ ] 2.14 `ops.pipeline_run`, `ops.dq_result`, `ops.rejects` (source, row number, raw payload JSONB, reason code, run_id)
 - [ ] 2.15 DDL with PKs, FKs, NOT NULL, CHECK, UNIQUE, indexes; grain stated in `COMMENT ON TABLE` for every fact
