@@ -36,6 +36,8 @@ class Thresholds(BaseModel):
     intake_lead_days: int = Field(ge=0)
     # The newest source record may be at most this many days older than "today"
     freshness_max_days: int = Field(gt=0)
+    # A source with a larger share of rejected rows fails the run (usually a broken extract)
+    max_reject_share: float = Field(gt=0, le=1)
 
 
 class ChannelConfig(BaseModel):

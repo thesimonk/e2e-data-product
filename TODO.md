@@ -84,22 +84,22 @@ Legend: `[ ]` open, `[x]` done.
 - [x] 4.14 Campaign spend parsing: strip symbols/commas; infer currency from symbol when column blank; conflicts -> reject
 - [x] 4.15 Refunds: normalise type; enforce negative sign; reduce collected revenue; never counted as paying students
 - [x] 4.16 Orphans: applications without matching lead -> keep (person via email) + flag; payments for unknown students -> reject `UNKNOWN_STUDENT`
-- [ ] 4.17 Missing campaign months: no imputation; surfaced as a DQ warning and in user guide
+- [x] 4.17 Missing campaign months: no imputation; surfaced as a DQ warning and in user guide
 - [x] 4.18 Lead intake attribution rule (first intake with `start_date >= created_date + 14 days`)
 - [x] 4.19 Reason-code catalogue + `ops.rejects` writes for every rule
 - [x] 4.20 README **Data cleaning rules** section (rule, why, count affected)
 
 ## Phase 5: Data-quality checks & alerting (Task 2.2)
 
-- [ ] 5.1 Framework: pandera for dataframe schemas + own SQL check runner for warehouse checks
-- [ ] 5.2 Not-null & uniqueness on keys
-- [ ] 5.3 Referential integrity facts -> dims
-- [ ] 5.4 Accepted values (statuses, payment type, currency, channel)
-- [ ] 5.5 Row-count reconciliation: source = loaded + rejected + deduplicated
-- [ ] 5.6 Freshness check (latest source date / last successful run vs threshold)
-- [ ] 5.7 Severity (critical / warning); results persisted to `ops.dq_result`
-- [ ] 5.8 Critical failure -> run marked failed, non-zero exit, alert sent
-- [ ] 5.9 Alerts: Slack webhook (logged stub when URL unset) + optional SMTP email
+- [x] 5.1 Framework: own SQL check runner (`quality.py`), results in `ops.dq_result`; row-level rules already in transform
+- [x] 5.2 Not-null & uniqueness on keys
+- [x] 5.3 Referential integrity facts -> dims
+- [x] 5.4 Accepted values (statuses, payment type, currency, channel)
+- [x] 5.5 Row-count reconciliation: source = loaded + rejected + deduplicated
+- [x] 5.6 Freshness check (newest lead, application and payment within 14 days of the as-of date; critical)
+- [x] 5.7 Severity (critical / warning); results persisted to `ops.dq_result`
+- [x] 5.8 Critical failure -> run marked failed, non-zero exit, alert sent
+- [x] 5.9 Alerts: Slack webhook (logged stub when URL unset) + optional SMTP email
 
 ## Phase 6: Analytical SQL (Task 1.2)
 
@@ -135,7 +135,7 @@ Legend: `[ ]` open, `[x]` done.
 - [ ] 9.3 Integration test: full pipeline on fixture against Postgres, assert final tables
 - [x] 9.4 Idempotency test (run twice -> same state)
 - [x] 9.5 Incremental upsert test
-- [ ] 9.6 DQ critical-failure test (raises + alert called)
+- [x] 9.6 DQ critical-failure test (raises + alert called)
 - [ ] 9.7 Analytical query tests (known answers on fixture)
 - [ ] 9.8 Single documented test command (`make test`)
 

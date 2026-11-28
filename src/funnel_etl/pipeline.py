@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
 
@@ -11,8 +12,19 @@ from funnel_etl.config import PipelineConfig
 from funnel_etl.extract import extract_source
 from funnel_etl.identity import resolve_identities
 from funnel_etl.load import load_warehouse
-from funnel_etl.log import log_step
+from funnel_etl.log import log_event, log_step
 from funnel_etl.mapping import NameMapper
+from funnel_etl.quality import (
+    CRITICAL,
+    WARNING,
+    CheckResult,
+    DataQualityError,
+    build_checks,
+    failed,
+    record_results,
+    reject_share_checks,
+    run_checks,
+)
 from funnel_etl.rejects import write_rejects
 from funnel_etl.runs import finish_run, start_run
 from funnel_etl.transform import (
@@ -26,6 +38,16 @@ from funnel_etl.transform import (
     transform_program_fees,
     write_staging,
 )
+
+
+@dataclass
+class RunResult:
+    run_id: str
+    checks: list[CheckResult] = field(default_factory=list)
+
+    @property
+    def warnings(self) -> list[CheckResult]:
+        return failed(self.checks, WARNING)
 
 
 def _stage(
@@ -96,17 +118,37 @@ def _transform(
     _stage(conn, "campaigns", campaigns, run_id, len(camp_raw), counts)
 
 
+def _quality(
+    conn: Connection, config: PipelineConfig, as_of: date, step_counts: dict
+) -> list[CheckResult]:
+    results = run_checks(conn, build_checks(config, as_of))
+    results += reject_share_checks(step_counts, config.thresholds.max_reject_share)
+    for r in results:
+        if not r.passed:
+            log_event(
+                f"dq {r.check.severity} failed: {r.check.name}",
+                check=r.check.name,
+                severity=r.check.severity,
+                observed=r.observed,
+                max_allowed=r.check.max_allowed,
+            )
+    if failed(results, CRITICAL):
+        raise DataQualityError(results)
+    return results
+
+
 def run_pipeline(
     engine: Engine,
     config: PipelineConfig,
     data_dir: Path,
     as_of: date,
     trigger: str = "manual",
-) -> str:
-    """Run the pipeline once and return the run id.
+) -> RunResult:
+    """Run the pipeline once.
 
-    All steps share one transaction: if any step fails, nothing from this run is kept,
-    the run is marked failed with the error, and the error is raised again.
+    All steps share one transaction: if any step or any critical data-quality check fails,
+    nothing from this run is kept, the run is marked failed with the error, and the error is
+    raised again. Check results are recorded either way.
     """
     run_id = start_run(engine, trigger, as_of)
     step_counts: dict = {"extract": {}, "transform": {}, "load": {}}
@@ -120,8 +162,14 @@ def run_pipeline(
                 }
             _transform(conn, config, as_of, run_id, step_counts["transform"])
             step_counts["load"] = load_warehouse(conn, config, NameMapper(config))
+            checks = _quality(conn, config, as_of, step_counts)
+    except DataQualityError as exc:
+        record_results(engine, run_id, exc.results)
+        finish_run(engine, run_id, step_counts, error=exc)
+        raise
     except Exception as exc:
         finish_run(engine, run_id, step_counts, error=exc)
         raise
+    record_results(engine, run_id, checks)
     finish_run(engine, run_id, step_counts)
-    return run_id
+    return RunResult(run_id, checks)

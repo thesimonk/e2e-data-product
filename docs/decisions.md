@@ -63,3 +63,21 @@ problem visible. These rows are left out of time-to-convert figures.
   revenue until the source is fixed.
 - Correcting the year automatically: it fits 19 of the 20, but the pipeline would be inventing a
   value that nobody entered.
+
+## D6. Data-quality checks
+
+**Choice:** a small in-house check runner (`src/funnel_etl/quality.py`). Each check is one SQL
+query that returns a number, with a limit and a severity. Results go to `ops.dq_result` on
+every run. Critical failures roll the whole run back and send an alert; warnings are recorded
+for the dashboard only.
+
+**Why:** row-level validation already happens in the transform step (every rule rejects with a
+reason code), so what is left are table-level checks: keys, relationships, accepted values,
+row-count reconciliation and freshness. These are short SQL queries. Rolling back on a critical
+failure means a bad delivery never reaches the dashboard, which keeps showing the last good load.
+Known, accepted issues (missing campaign months) are warnings so alerts stay meaningful.
+
+**Rejected:**
+- Great Expectations: heavy to set up and explain for about 50 checks.
+- pandera: validates dataframes, which the transform rules already do row by row.
+- dbt tests: would need dbt for the models too (see D1).

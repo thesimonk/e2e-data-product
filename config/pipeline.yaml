@@ -45,6 +45,7 @@ fx_rates:
 thresholds:
   intake_lead_days: 14
   freshness_max_days: 14
+  max_reject_share: 0.10  # payments run at about 5% (duplicates and unknown students)
 
 # ---------------------------------------------------------------- name mappings
 # Matching ignores case and repeated spaces. To accept a new spelling, add it to `aliases`

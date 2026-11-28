@@ -220,8 +220,8 @@ def test_rejects_are_written_once_and_updated_on_rerun(engine, tmp_path):
                 )
             ).all()
 
-    first_run = run_pipeline(engine, CONFIG, tmp_path, AS_OF)
-    second_run = run_pipeline(engine, CONFIG, tmp_path, AS_OF)
+    first_run = run_pipeline(engine, CONFIG, tmp_path, AS_OF).run_id
+    second_run = run_pipeline(engine, CONFIG, tmp_path, AS_OF).run_id
 
     rows = bad_rejects()
     assert len(rows) == 1

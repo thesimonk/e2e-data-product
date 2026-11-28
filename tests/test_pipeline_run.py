@@ -5,9 +5,9 @@ import pytest
 from sqlalchemy import text
 
 from funnel_etl import cli
-from funnel_etl.config import load_config
 from funnel_etl.extract import SourceSchemaError
 from funnel_etl.pipeline import run_pipeline
+from helpers import fixture_config
 
 REPO = Path(__file__).resolve().parents[1]
 AS_OF = date(2026, 11, 20)
@@ -15,7 +15,7 @@ AS_OF = date(2026, 11, 20)
 
 @pytest.fixture
 def config():
-    return load_config(REPO / "config" / "pipeline.yaml")
+    return fixture_config()
 
 
 @pytest.fixture
@@ -51,7 +51,7 @@ def latest_run(engine):
 
 @pytest.mark.integration
 def test_successful_run_is_recorded_with_counts(engine, config, data_dir):
-    run_id = run_pipeline(engine, config, data_dir, AS_OF)
+    run_id = run_pipeline(engine, config, data_dir, AS_OF).run_id
 
     run = run_row(engine, run_id)
     assert run.status == "success"
@@ -86,10 +86,13 @@ def test_cli_returns_1_when_the_run_fails(monkeypatch):
     def boom(*args, **kwargs):
         raise RuntimeError("source missing")
 
+    sent = []
     monkeypatch.setattr(cli, "run_pipeline", boom)
     monkeypatch.setattr(cli, "make_engine", lambda url: FakeEngine())
+    monkeypatch.setattr(cli.Alerter, "send", lambda self, subject, body: sent.append(body))
 
     assert cli.main(["run"]) == 1
+    assert "source missing" in sent[0]  # the failure was alerted
 
 
 def test_cli_rejects_unknown_trigger():

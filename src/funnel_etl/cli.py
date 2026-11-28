@@ -6,10 +6,11 @@ import argparse
 import logging
 import sys
 
+from funnel_etl.alerts import Alerter
 from funnel_etl.config import load_config
 from funnel_etl.db import apply_ddl, make_engine
 from funnel_etl.log import configure_logging, log_event
-from funnel_etl.pipeline import run_pipeline
+from funnel_etl.pipeline import RunResult, run_pipeline
 from funnel_etl.runs import TRIGGERS
 from funnel_etl.settings import Settings
 
@@ -23,20 +24,45 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def execute_run(settings: Settings, trigger: str = "manual") -> RunResult:
+    """Run the pipeline and alert on any failure, including an unreachable database.
+
+    Shared by the CLI and the scheduled flow. Raises the original error after alerting.
+    """
+    engine = make_engine(settings.database_url)
+    try:
+        config = load_config(settings.pipeline_config)
+        result = run_pipeline(engine, config, settings.data_dir, settings.today, trigger)
+    except Exception as exc:
+        Alerter(settings).send(
+            "Admissions pipeline run failed",
+            f"Trigger: {trigger}\nAs-of date: {settings.today}\n"
+            f"Error: {type(exc).__name__}: {exc}\n"
+            "The dashboard still shows the last successful load. Details: ops.pipeline_run, "
+            "ops.dq_result and the run log.",
+        )
+        raise
+    finally:
+        engine.dispose()
+    for warning in result.warnings:
+        log_event("dq warning", check=warning.check.name, observed=warning.observed)
+    return result
+
+
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     settings = Settings()
     configure_logging(settings.log_level)
-    engine = make_engine(settings.database_url)
     try:
         if args.command == "init-db":
-            applied = apply_ddl(engine)
-            log_event("database initialised", files=applied)
+            engine = make_engine(settings.database_url)
+            try:
+                log_event("database initialised", files=apply_ddl(engine))
+            finally:
+                engine.dispose()
         elif args.command == "run":
-            config = load_config(settings.pipeline_config)
-            run_pipeline(engine, config, settings.data_dir, settings.today, args.trigger)
+            execute_run(settings, args.trigger)
     except Exception as exc:
-        # Logged here too: if the database is unreachable, no run row can record the error.
         log_event(
             "command failed",
             level=logging.ERROR,
@@ -44,8 +70,6 @@ def main(argv: list[str] | None = None) -> int:
             error=f"{type(exc).__name__}: {exc}",
         )
         return 1
-    finally:
-        engine.dispose()
     return 0
 
 

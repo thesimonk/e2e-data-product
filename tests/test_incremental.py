@@ -8,12 +8,12 @@ from pathlib import Path
 import pytest
 from sqlalchemy import text
 
-from funnel_etl.config import load_config
 from funnel_etl.pipeline import run_pipeline
+from helpers import fixture_config
 
 REPO = Path(__file__).resolve().parents[1]
 FIXTURE = REPO / "tests" / "fixtures" / "small"
-CONFIG = load_config(REPO / "config" / "pipeline.yaml")
+CONFIG = fixture_config()
 AS_OF = date(2026, 11, 20)
 
 pytestmark = pytest.mark.integration
