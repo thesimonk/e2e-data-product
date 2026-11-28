@@ -122,11 +122,11 @@ Legend: `[ ]` open, `[x]` done.
 
 ## Phase 8: Orchestration & monitoring (Task 2.3)
 
-- [ ] 8.1 Flow definition with schedule (weekly Monday early morning EAT, matching the analyst's current cadence) and retry policy (e.g. 3 retries, exponential backoff)
-- [ ] 8.2 3-4 line justification of orchestrator choice
-- [ ] 8.3 Failure surfacing: Slack webhook stub + `ops.pipeline_run` status read by dashboard
-- [ ] 8.4 Backfill-12-months paragraph (partitioned by month, idempotent, dry-run, staging swap)
-- [ ] 8.5 README **Orchestration** section
+- [x] 8.1 Flow definition: Mondays 06:00 EAT, 3 attempts (2 then 10 min waits), no retry on data problems, one alert after the last attempt
+- [x] 8.2 3-4 line justification of orchestrator choice
+- [x] 8.3 Failure surfacing: Slack webhook stub + `ops.pipeline_run` status read by dashboard
+- [x] 8.4 Backfill-12-months paragraph (partitioned by month, idempotent, dry-run, staging swap)
+- [x] 8.5 README **Orchestration** section
 
 ## Phase 9: Tests (Task 2.4)
 

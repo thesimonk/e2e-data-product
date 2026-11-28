@@ -130,7 +130,37 @@ spelling, add it to `config/pipeline.yaml` and re-run: previously rejected rows 
 
 ## Orchestration
 
-_To be written (TODO 8.5)._
+**Choice: Prefect** ([`src/funnel_etl/flow.py`](src/funnel_etl/flow.py)). The pipeline is one
+Python function, so a Prefect flow wraps it in a few lines and adds a schedule, retries and a run
+history UI, all in a single small process. Airflow would need a scheduler, webserver and metadata
+database for one weekly job; plain cron would leave retries and run history to be hand-written.
+
+| | |
+| --- | --- |
+| **Schedule** | Mondays 06:00 Nairobi time, ready before the weekly leadership review (`python -m funnel_etl.flow` serves it). Without Prefect, the same run works from cron: `0 6 * * 1 funnel-etl run --trigger schedule`. |
+| **Retries** | Up to 3 attempts, waiting 2 then 10 minutes. Only failures a retry can fix are retried, such as the database being unreachable or a file still being copied. A critical data-quality failure or a wrong file header fails at once: a retry would fail the same way. |
+| **Atomic runs** | Each attempt runs in one database transaction. A failed attempt leaves nothing behind; the dashboard keeps the last good load. |
+
+**How a failure surfaces**
+
+1. **Alert:** one message when the last attempt fails, to Slack (`SLACK_WEBHOOK_URL`) and/or email
+   (`SMTP_HOST`, `ALERT_EMAIL_TO`). With neither set, the alert is written to the log as an
+   `ALERT` line. The message says what failed and that the dashboard still shows the last good load.
+2. **Status table:** every run is a row in `ops.pipeline_run` (status, timings, row counts per
+   step, error), and every check a row in `ops.dq_result`. The dashboard reads these to show
+   "data last refreshed" and the latest run status on every page.
+3. **Exit code:** `funnel-etl run` exits with 1 on failure, for cron or any other scheduler.
+
+**Backfilling 12 months of history safely.** Run the backfill against a copy of the warehouse
+first, never straight into the one the dashboard reads. Deliver one extract per month, oldest
+first, each as its own run with `--trigger backfill` and `AS_OF_DATE` set to that month's last
+day, so the future-date and freshness checks judge each month by its own calendar. Order matters:
+when the same key appears in several deliveries, the newest one wins, and running months in order
+makes "newest" mean "latest month". Each month is one transaction, so a bad month fails alone,
+lands in `ops.rejects` and `ops.dq_result`, and can be fixed and re-run without touching the
+others. Re-running a month is safe because loads are idempotent. When all 12 months are in,
+compare monthly totals (leads, applications, net revenue) against Finance and Admissions figures,
+then point the dashboard at the backfilled warehouse.
 
 ## Release and rollback
 

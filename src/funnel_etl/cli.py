@@ -24,16 +24,19 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def execute_run(settings: Settings, trigger: str = "manual") -> RunResult:
+def execute_run(settings: Settings, trigger: str = "manual", alert: bool = True) -> RunResult:
     """Run the pipeline and alert on any failure, including an unreachable database.
 
-    Shared by the CLI and the scheduled flow. Raises the original error after alerting.
+    Shared by the CLI and the scheduled flow (which passes alert=False and alerts once after
+    its retries). Raises the original error after alerting.
     """
     engine = make_engine(settings.database_url)
     try:
         config = load_config(settings.pipeline_config)
         result = run_pipeline(engine, config, settings.data_dir, settings.today, trigger)
     except Exception as exc:
+        if not alert:
+            raise
         Alerter(settings).send(
             "Admissions pipeline run failed",
             f"Trigger: {trigger}\nAs-of date: {settings.today}\n"
