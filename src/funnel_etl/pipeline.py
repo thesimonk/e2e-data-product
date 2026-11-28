@@ -11,7 +11,7 @@ from sqlalchemy import Connection, Engine
 from funnel_etl.config import PipelineConfig
 from funnel_etl.extract import extract_source
 from funnel_etl.identity import resolve_identities
-from funnel_etl.load import load_warehouse
+from funnel_etl.load import load_warehouse, refresh_marts
 from funnel_etl.log import log_event, log_step
 from funnel_etl.mapping import NameMapper
 from funnel_etl.quality import (
@@ -163,6 +163,7 @@ def run_pipeline(
             _transform(conn, config, as_of, run_id, step_counts["transform"])
             step_counts["load"] = load_warehouse(conn, config, NameMapper(config))
             checks = _quality(conn, config, as_of, step_counts)
+            refresh_marts(conn)  # only after the checks pass
     except DataQualityError as exc:
         record_results(engine, run_id, exc.results)
         finish_run(engine, run_id, step_counts, error=exc)

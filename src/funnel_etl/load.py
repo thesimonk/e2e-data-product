@@ -339,6 +339,19 @@ def check_complete(conn: Connection) -> None:
         raise LoadIncompleteError(f"staged rows missing from the warehouse: {missing}")
 
 
+# ---------------------------------------------------------------- marts
+
+MARTS = ("mart.application_outcome", "mart.channel_month")  # in dependency order
+
+
+def refresh_marts(conn: Connection) -> None:
+    """Refresh the materialised views inside the run's transaction. CONCURRENTLY lets the
+    dashboard keep reading the old contents until the run commits."""
+    for view in MARTS:
+        conn.execute(text(f"REFRESH MATERIALIZED VIEW CONCURRENTLY {view}"))
+        log_step("refresh", view, rows_in=0, rows_out=0)
+
+
 # ---------------------------------------------------------------- entry point
 
 

@@ -153,6 +153,7 @@ docs/            design and stakeholder documents
 scripts/         one-off tools (data profiling)
 sql/ddl/         warehouse DDL, applied in file-name order
 sql/queries/     the five analytical queries (definitions in each file)
+sql/perf/        volume generator for the 1M-row performance test
 src/funnel_etl/  pipeline package
 tests/           unit and integration tests
 tests/fixtures/  small hand-written extracts with every known data problem

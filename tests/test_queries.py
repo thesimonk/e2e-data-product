@@ -118,3 +118,10 @@ def test_q5_duplicate_leads(loaded):
         ("ann.otieno@mail.example", "L-002", True),  # updated 2026-01-06, the newest
         ("ann.otieno@mail.example", "L-001", False),
     ]
+
+
+def test_q2_from_the_mart_matches_the_base_query(loaded):
+    base = query(loaded, "q2_cost_per_lead_and_enrolled.sql")
+    tuned = query(loaded, "q2_cost_per_lead_and_enrolled_mart.sql")
+
+    assert tuned == base

@@ -1,0 +1,14 @@
+Subquery Scan on rolling  (cost=3.37..6.97 rows=60 width=163) (actual time=0.401..0.632 rows=60 loops=1)
+  Buffers: shared hit=6 read=1
+  ->  WindowAgg  (cost=3.37..4.87 rows=60 width=131) (actual time=0.385..0.501 rows=60 loops=1)
+        Buffers: shared hit=6 read=1
+        ->  Sort  (cost=3.37..3.52 rows=60 width=35) (actual time=0.332..0.337 rows=60 loops=1)
+              Sort Key: channel_month.channel_name, channel_month.month_start
+              Sort Method: quicksort  Memory: 28kB
+              Buffers: shared hit=6 read=1
+              ->  Seq Scan on channel_month  (cost=0.00..1.60 rows=60 width=35) (actual time=0.138..0.155 rows=60 loops=1)
+                    Buffers: shared read=1
+Planning:
+  Buffers: shared hit=68 read=12 dirtied=4
+Planning Time: 1.525 ms
+Execution Time: 0.908 ms

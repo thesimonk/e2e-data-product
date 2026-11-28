@@ -8,6 +8,7 @@
 | `staging` | Typed, cleaned rows, one table per source | Rebuilt from `raw` on each run. |
 | `dw` | Star schema: `dim_*` and `fct_*` tables | Merged (upsert) from `staging`. Read by queries and the dashboard. |
 | `ops` | `pipeline_run`, `dq_result`, `rejects` | Written by the pipeline. `rejects` holds every row that failed a rule, with a reason code. |
+| `mart` | Materialised views: `application_outcome`, `channel_month` | Refreshed at the end of every successful run. Pre-aggregated for the dashboard (see `docs/performance.md`). |
 
 Keeping `raw` untouched means a cleaning rule can be fixed and the warehouse rebuilt without
 asking for the files again, and any number on the dashboard can be traced to a file and row.

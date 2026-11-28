@@ -113,12 +113,12 @@ Legend: `[ ]` open, `[x]` done.
 
 ## Phase 7: Performance (Task 1.3)
 
-- [ ] 7.1 Deterministic data generator to scale largest fact to >= 1M rows
-- [ ] 7.2 Time all five queries; pick the slowest
-- [ ] 7.3 `EXPLAIN (ANALYZE, BUFFERS)` before tuning
-- [ ] 7.4 Tune (index / partition / materialised view)
-- [ ] 7.5 `EXPLAIN (ANALYZE, BUFFERS)` after tuning
-- [ ] 7.6 `docs/performance.md`: both plans, 5-8 line explanation, trade-offs (write cost, storage, refresh strategy, staleness)
+- [x] 7.1 Deterministic data generator to scale largest fact to >= 1M rows
+- [x] 7.2 Time all five queries; pick the slowest
+- [x] 7.3 `EXPLAIN (ANALYZE, BUFFERS)` before tuning
+- [x] 7.4 Tune (index / partition / materialised view)
+- [x] 7.5 `EXPLAIN (ANALYZE, BUFFERS)` after tuning
+- [x] 7.6 `docs/performance.md`: both plans, 5-8 line explanation, trade-offs (write cost, storage, refresh strategy, staleness)
 
 ## Phase 8: Orchestration & monitoring (Task 2.3)
 

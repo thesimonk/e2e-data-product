@@ -3,7 +3,7 @@ VENV   := .venv
 BIN    := $(VENV)/bin
 
 .DEFAULT_GOAL := help
-.PHONY: help setup lint format test test-db test-db-down init-db pipeline profile clean
+.PHONY: help setup lint format test test-db test-db-down init-db pipeline profile perf clean
 
 help: ## Show available commands
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-10s %s\n", $$1, $$2}'
@@ -41,6 +41,9 @@ pipeline: ## Run the pipeline once (uses .env)
 
 profile: ## Profile the raw extracts into docs/data_profile.md
 	$(BIN)/python scripts/profile_data.py --data-dir data/raw --out docs/data_profile.md
+
+perf: ## Time every query on the perf database (see docs/performance.md)
+	$(BIN)/python scripts/perf.py benchmark
 
 clean: ## Remove the virtualenv and caches
 	rm -rf $(VENV) .pytest_cache .ruff_cache
