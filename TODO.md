@@ -50,8 +50,8 @@ Legend: `[ ]` open, `[x]` done.
 - [x] 2.12 `fct_campaign_spend`: grain: one row per campaign per month; `spend_kes`
 - [x] 2.13 Reference tables: `ref_fx_rate` (static, effective-dated), `ref_program_fee` (effective-dated)
 - [x] 2.14 `ops.pipeline_run`, `ops.dq_result`, `ops.rejects` (source, row number, raw payload JSONB, reason code, run_id)
-- [ ] 2.15 DDL with PKs, FKs, NOT NULL, CHECK, UNIQUE, indexes; grain stated in `COMMENT ON TABLE` for every fact
-- [ ] 2.16 `docs/data_model.md`: Mermaid ER diagram, naming conventions, data dictionary, SCD2 rationale, identity rule, intake rule
+- [x] 2.15 DDL with PKs, FKs, NOT NULL, CHECK, UNIQUE, indexes; grain stated in `COMMENT ON TABLE` for every fact
+- [x] 2.16 `docs/data_model.md`: Mermaid ER diagram, naming conventions, data dictionary, SCD2 rationale, identity rule, intake rule
 
 ## Phase 3: ETL package (Task 2.1)
 

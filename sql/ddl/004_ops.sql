@@ -72,4 +72,5 @@ COMMENT ON TABLE ops.rejects IS
     'Quarantine: one row per source row and reason it was rejected. Re-runs update last_run_id instead of adding duplicates.';
 
 CREATE INDEX IF NOT EXISTS ix_rejects_reason ON ops.rejects (source_name, reason_code);
+CREATE INDEX IF NOT EXISTS ix_rejects_first_run_id ON ops.rejects (first_run_id);
 CREATE INDEX IF NOT EXISTS ix_rejects_last_run_id ON ops.rejects (last_run_id);

@@ -60,6 +60,7 @@ CREATE INDEX IF NOT EXISTS ix_fct_application_person_key ON dw.fct_application (
 CREATE INDEX IF NOT EXISTS ix_fct_application_program_key ON dw.fct_application (program_key);
 CREATE INDEX IF NOT EXISTS ix_fct_application_intake_key ON dw.fct_application (intake_key);
 CREATE INDEX IF NOT EXISTS ix_fct_application_applied_date_key ON dw.fct_application (applied_date_key);
+CREATE INDEX IF NOT EXISTS ix_fct_application_decision_date_key ON dw.fct_application (decision_date_key);
 
 -- ---------------------------------------------------------------- fct_payment
 
