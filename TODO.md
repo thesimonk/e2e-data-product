@@ -38,17 +38,17 @@ Legend: `[ ]` open, `[x]` done.
 
 - [x] 2.1 Schemas: `raw` (as-landed), `staging` (typed/clean), `dw` (star), `ops` (runs, DQ results, rejects)
 - [x] 2.2 Naming conventions: `dim_*`, `fct_*`, `ref_*`, `*_key` surrogate, `*_id` natural, `*_kes` money, `*_date_key`
-- [ ] 2.3 `dim_date` (generated range, e.g. 2024-01-01 to 2027-12-31; month, quarter, ISO week)
-- [ ] 2.4 `dim_person` (email-first, phone-fallback identity; PII columns isolated)
-- [ ] 2.5 `dim_program` as **SCD Type 2** (lineage id, name, `valid_from`, `valid_to`, `is_current`) for the 2026-03-01 rename
-- [ ] 2.6 `dim_campaign` (canonical name, channel, program target, paid vs organic; "Unattributed" member)
-- [ ] 2.7 Channel: attribute of `dim_campaign` + standalone `dim_channel` for leads with source but no campaign
-- [ ] 2.8 `dim_intake` (code, start date, next intake start)
+- [x] 2.3 `dim_date` (generated range, e.g. 2024-01-01 to 2027-12-31; month, quarter, ISO week)
+- [x] 2.4 `dim_person` (email-first, phone-fallback identity; PII columns isolated)
+- [x] 2.5 `dim_program` as **SCD Type 2** (lineage id, name, `valid_from`, `valid_to`, `is_current`) for the 2026-03-01 rename
+- [x] 2.6 `dim_campaign` (canonical name, channel, program target, paid vs organic; "Unattributed" member)
+- [x] 2.7 Channel: attribute of `dim_campaign` + standalone `dim_channel` for leads with source but no campaign
+- [x] 2.8 `dim_intake` (code, start date, next intake start)
 - [ ] 2.9 `fct_lead`: grain: one row per source lead record (dedup flag + `is_canonical`), with intake attribution (first intake starting >= 14 days after `created_date`)
 - [ ] 2.10 `fct_application`: grain: one row per application; status, applied/decision date keys, admitted/enrolled flags
 - [ ] 2.11 `fct_payment`: grain: one row per unique transaction; original amount, currency, FX rate, `amount_kes`, `is_refund`
 - [ ] 2.12 `fct_campaign_spend`: grain: one row per campaign per month; `spend_kes`
-- [ ] 2.13 Reference tables: `ref_fx_rate` (static, effective-dated), `ref_program_fee` (effective-dated)
+- [x] 2.13 Reference tables: `ref_fx_rate` (static, effective-dated), `ref_program_fee` (effective-dated)
 - [ ] 2.14 `ops.pipeline_run`, `ops.dq_result`, `ops.rejects` (source, row number, raw payload JSONB, reason code, run_id)
 - [ ] 2.15 DDL with PKs, FKs, NOT NULL, CHECK, UNIQUE, indexes; grain stated in `COMMENT ON TABLE` for every fact
 - [ ] 2.16 `docs/data_model.md`: Mermaid ER diagram, naming conventions, data dictionary, SCD2 rationale, identity rule, intake rule
