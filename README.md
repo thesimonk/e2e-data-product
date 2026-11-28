@@ -54,7 +54,79 @@ rejected. A summary will be added here (TODO 13.4).
 
 ## Data cleaning rules
 
-_To be written (TODO 4.20)._
+Every rule lives in `src/funnel_etl/clean.py`, `mapping.py`, `transform.py` or `identity.py`,
+with name mappings in `config/pipeline.yaml`. Rows are never dropped silently: a row that
+cannot be repaired goes to `ops.rejects` with a reason code and the row exactly as delivered.
+Counts are from the delivered extracts (as-of date 2026-11-20); the full evidence is in
+[`docs/data_profile.md`](docs/data_profile.md).
+
+### Values that are repaired
+
+| Field | Rule | Rows affected |
+| --- | --- | --- |
+| Email | Trim, lower-case, remove a `+tag` from the name part (`ann+ads@x` is `ann@x`). Tags seen: +ads, +fb, +web, +promo | 5,298 lead emails were not already trimmed and lower-case; 587 leads, 187 applications, 129 payments had a tag |
+| Phone | Convert every format to E.164 `+2547...` / `+2541...` (`0712 345 678`, `254712345678`, `0703-676-050`, `+254 700 637171`) | 20,000 leads, 6 formats; an unreadable phone becomes blank, not a reject |
+| Dates | Accept `YYYY-MM-DD`, `DD/MM/YYYY`, `DD-MM-YYYY`, `D Mon YYYY`. Day comes first, except `NN-NN-YYYY` where the second number is above 12, which can only be month first | 1,055 lead, 313 applied and 300 decision dates were not ISO |
+| Names | Single spaces, title case | 1,181 all upper or lower case; 407 with stray spaces |
+| Program | 17 spellings (`SE`, `DS`, `CYBER`, `UX Design`, ...) map to 4 programs. The 2026-03-01 rename of Software Engineering to Full-Stack Software Engineering is a Type 2 dimension: each record keeps the name in use at the time, reports group both names as one program | 421 applications made under the old name |
+| Channel | 20 lead source spellings (`FB`, `facebook`, `Facebook Ads`, `IG`, `Tik Tok`, ...) map to 9 channels; 5 are paid | 20,000 leads |
+| Campaign | Three lead formats (`facebook-data-science-2026-05`, `FB_Jan_DS`, `Facebook January - Data Science`) map to the campaigns.csv name `Facebook - Data Science`. Six offline campaigns keep their name. Blank and `N/A` become Unattributed | 13,944 matched, 6,056 Unattributed, 0 unrecognised |
+| Status | Trim and title case to Applied, Admitted, Enrolled, Rejected, Withdrawn | 20 spellings |
+| Currency | Upper-case. USD converts to KES at the rate in `config/pipeline.yaml` (1 USD = 129 KES); each row stores the rate it used | 1,504 USD payment rows |
+| Campaign spend | Read the amount from text (`Ksh 50,500`, `KSh. 21,000`, `$405`, `USD 340`). A blank currency column takes the currency from the text | 84 blank currencies filled (71 KES, 13 USD) |
+| Refunds | Kept as negative amounts and flagged `is_refund`. They reduce collected revenue and never count as a payment | 359 refunds |
+| Impossible dates | An applied date after the as-of date, or a decision date in the future or before the applied date, is blanked and the reason kept in `applied_date_issue` / `decision_date_issue`. The application and its payments stay | 20 applied dates (a year typo, e.g. 2027 for 2026) |
+
+### Linking records to people
+
+A person is identified by normalised email, and by normalised phone only when no email is known
+(`src/funnel_etl/identity.py`):
+
+1. A lead with no email takes the email of an application linked to it by `lead_id`.
+2. A lead still without email joins the one person who owns its phone. A phone shared by
+   several people is not enough to merge.
+3. An application belongs to its lead's person, or to its own email if the lead is unknown.
+4. A payment belongs to its application; if the application id is blank or unknown, to the
+   single application with the same email.
+
+Result: 18,640 people. 1,470 emails appear on more than one lead (3,006 lead rows); all lead
+rows are kept and queries pick the most recently updated one. 169 of the 400 email-less leads
+were linked to an email. 240 applications have no matching lead and are kept and flagged
+(`is_lead_matched = false`).
+
+### Reject reason codes
+
+| Code | Meaning | Rows in the delivered data |
+| --- | --- | --- |
+| `DUPLICATE_ROW` | Same key as an earlier row and identical once cleaned (e.g. differs only in letter case). The first row is kept | 284 payments |
+| `DUPLICATE_KEY` | Same key as an earlier row but different values. The first row is kept; this one needs a look | 0 |
+| `UNKNOWN_STUDENT` | Payment whose application id is blank or unknown and whose email matches no single application | 180 payments |
+| `MISSING_VALUE` | A required field is blank | 0 |
+| `NO_CONTACT` | No usable email or phone, so the person cannot be identified | 0 |
+| `INVALID_EMAIL` | Email is not a valid address | 0 |
+| `BAD_DATE` | Date in an unknown format or not a real date | 0 |
+| `FUTURE_DATE` | Lead created, payment made or spend month after the as-of date | 0 |
+| `UNKNOWN_PROGRAM` | Program spelling not in `config/pipeline.yaml` | 0 |
+| `UNKNOWN_CHANNEL` | Lead source not in `config/pipeline.yaml` | 0 |
+| `INVALID_STATUS` | Application status not one of the five accepted values | 0 |
+| `INVALID_INTAKE` | Intake code not `YYYY-MM` or not in `intakes.csv` | 0 |
+| `BAD_AMOUNT` | Amount is not a number, a payment is not positive or a refund is not negative | 0 |
+| `INVALID_TYPE` | Payment type is not `payment` or `refund` | 0 |
+| `UNKNOWN_CURRENCY` | No exchange rate for the currency | 0 |
+| `CURRENCY_CONFLICT` | Spend currency column disagrees with the currency in the spend text | 0 |
+| `UNKNOWN_CAMPAIGN` | Spend row for a campaign that is not a known paid campaign | 0 |
+| `CHANNEL_MISMATCH` | Spend row whose channel does not match its campaign | 0 |
+
+Codes with zero rows are still enforced; they protect future deliveries. To accept a new
+spelling, add it to `config/pipeline.yaml` and re-run: previously rejected rows are picked up.
+
+### Left as they are
+
+- **Missing campaign months.** 15 campaign-months have no spend row. They are not filled with
+  zero, because zero would claim the campaign was free; the gap is reported as a data-quality
+  warning instead.
+- **Rows removed from a later delivery** are not deleted from the warehouse: a delivery may
+  contain only new or changed rows.
 
 ## Orchestration
 

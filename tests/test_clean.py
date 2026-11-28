@@ -1,5 +1,6 @@
 from datetime import date, datetime
 from decimal import Decimal
+from pathlib import Path
 
 import pytest
 
@@ -144,3 +145,10 @@ def test_parse_spend(raw, expected):
 def test_unreadable_spend_is_rejected(raw):
     with pytest.raises(RejectRow):
         parse_spend(raw)
+
+
+def test_every_reason_code_is_documented_in_the_readme():
+    readme = (Path(__file__).resolve().parents[1] / "README.md").read_text()
+
+    missing = [code.value for code in Reason if f"`{code.value}`" not in readme]
+    assert missing == []

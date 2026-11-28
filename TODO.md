@@ -78,7 +78,7 @@ Legend: `[ ]` open, `[x]` done.
 - [x] 4.8 Status normalisation (trim + title case) against accepted set {Applied, Admitted, Enrolled, Rejected, Withdrawn}
 - [x] 4.9 Name normalisation (title case)
 - [x] 4.10 Person resolution: email first, phone fallback; link applications (lead_id -> else email) and payments (application_id -> else email)
-- [ ] 4.11 Lead de-dup by normalised email, keep latest `updated_at`; losers kept in `fct_lead` flagged (not silently dropped)
+- [x] 4.11 Lead de-dup by normalised email: all lead rows kept in `fct_lead`, one person per email; queries pick the latest by `updated_at` (Q5)
 - [x] 4.12 Duplicates (all sources): identical after cleaning -> `DUPLICATE_ROW`; same key, other values -> `DUPLICATE_KEY`; first row kept
 - [x] 4.13 Currency: uppercase; USD -> KES via `ref_fx_rate` (129, documented, versioned in repo)
 - [x] 4.14 Campaign spend parsing: strip symbols/commas; infer currency from symbol when column blank; conflicts -> reject
@@ -87,7 +87,7 @@ Legend: `[ ]` open, `[x]` done.
 - [ ] 4.17 Missing campaign months: no imputation; surfaced as a DQ warning and in user guide
 - [x] 4.18 Lead intake attribution rule (first intake with `start_date >= created_date + 14 days`)
 - [x] 4.19 Reason-code catalogue + `ops.rejects` writes for every rule
-- [ ] 4.20 README **Data cleaning rules** section (rule, why, count affected)
+- [x] 4.20 README **Data cleaning rules** section (rule, why, count affected)
 
 ## Phase 5: Data-quality checks & alerting (Task 2.2)
 
