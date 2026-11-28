@@ -13,6 +13,7 @@ from dash import Dash, Input, Output, dcc, html
 
 from funnel_app.auth import current_user
 from funnel_app.data import DataAccess, Filters
+from funnel_app.views import funnel
 
 NAIROBI = ZoneInfo("Africa/Nairobi")
 
@@ -23,6 +24,8 @@ TABS = [
     ("timing", "Time to convert"),
     ("quality", "Data quality"),
 ]
+
+VIEWS = {"funnel": funnel}
 
 FILTER_INPUTS = [
     Input("filter-intake", "value"),
@@ -145,4 +148,7 @@ def register_callbacks(app: Dash, data: DataAccess) -> None:
         user = current_user()
         if user is None or tab is None or not user.can_view(tab):
             return html.P("You do not have access to this view.", className="empty")
-        return html.P("This view is being built.", className="empty")
+        view = VIEWS.get(tab)
+        if view is None:
+            return html.P("This view is being built.", className="empty")
+        return view.render(data, to_filters(intakes, programs, start, end))
