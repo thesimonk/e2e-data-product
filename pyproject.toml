@@ -6,6 +6,7 @@ build-backend = "hatchling.build"
 name = "e2e-data-product"
 version = "0.1.0"
 description = "Admissions funnel and revenue data product: ETL pipeline, star-schema warehouse and dashboard"
+readme = "README.md"
 requires-python = ">=3.12"
 authors = [{ name = "thesimonk" }]
 dependencies = [
