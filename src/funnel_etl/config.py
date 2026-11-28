@@ -19,6 +19,10 @@ class SourceConfig(BaseModel):
     key: str  # natural key column(s), used for de-duplication and upserts
     columns: list[str]  # expected header, in order
 
+    @property
+    def key_columns(self) -> list[str]:
+        return [c.strip() for c in self.key.split(",")]
+
 
 class FxRate(BaseModel):
     currency: str = Field(pattern=r"^[A-Z]{3}$")

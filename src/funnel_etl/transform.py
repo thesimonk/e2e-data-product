@@ -173,13 +173,40 @@ def transform_leads(
 # ---------------------------------------------------------------- database helpers
 
 
-def read_raw(conn: Connection, source: str, file_sha256: str, columns: list[str]) -> pd.DataFrame:
-    """Raw rows of one delivered file, in file order."""
+def read_current(
+    conn: Connection, source: str, columns: list[str], key_columns: list[str]
+) -> pd.DataFrame:
+    """The current picture of a source across every file delivered so far.
+
+    For each key, all rows come from the newest file that contains that key, so an incremental
+    file with only new or changed rows is merged with what earlier files delivered. Rows inside
+    that file are all kept (rank, not row_number), so in-file duplicates still reach the
+    duplicate rules. Rows with a blank key are taken from the newest file only.
+    """
+    key = ", ".join(f"btrim(r.{c})" for c in key_columns)
+    blank_key = " OR ".join(f"btrim(r.{c}) = ''" for c in key_columns)
     cols = ", ".join([*columns, *META])
     sql = text(
-        f"SELECT {cols} FROM raw.{source} WHERE file_sha256 = :sha ORDER BY source_row_number"
+        f"""
+        WITH files AS (
+            SELECT file_sha256, loaded_at,
+                   loaded_at = max(loaded_at) OVER () AS is_newest
+            FROM ops.source_file WHERE source_name = :source
+        ),
+        ranked AS (
+            SELECT r.*, f.loaded_at AS file_loaded_at, f.is_newest,
+                   ({blank_key}) AS key_is_blank,
+                   rank() OVER (
+                       PARTITION BY {key} ORDER BY f.loaded_at DESC, f.file_sha256 DESC
+                   ) AS file_rank
+            FROM raw.{source} r JOIN files f USING (file_sha256)
+        )
+        SELECT {cols} FROM ranked
+        WHERE (NOT key_is_blank AND file_rank = 1) OR (key_is_blank AND is_newest)
+        ORDER BY file_loaded_at, source_row_number
+        """
     )
-    return pd.read_sql(sql, conn, params={"sha": file_sha256})
+    return pd.read_sql(sql, conn, params={"source": source})
 
 
 def write_staging(conn: Connection, table: str, df: pd.DataFrame) -> int:

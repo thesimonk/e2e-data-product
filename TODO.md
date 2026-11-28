@@ -61,8 +61,8 @@ Legend: `[ ]` open, `[x]` done.
 - [x] 3.4 Extract: land CSVs as text into `raw.*` with `run_id`, `source_file`, `file_sha256`, `row_number`, `loaded_at` (append-only)
 - [x] 3.5 Transform: raw -> `staging.*` (typed, normalised), never in place
 - [x] 3.6 Load: upsert (`INSERT ... ON CONFLICT DO UPDATE ... WHERE IS DISTINCT FROM`) into dims and facts; SCD2 merge for program; fails if a staged row cannot reach the warehouse
-- [x] 3.7 Idempotency: same input twice -> identical warehouse state (file-hash skip + natural-key upserts)
-- [ ] 3.8 Incremental: a file with only new/changed rows merges correctly (change detection via `updated_at` / row hash)
+- [x] 3.7 Idempotency: same input twice -> identical warehouse state (raw keyed by file hash + row; upserts skip unchanged rows)
+- [x] 3.8 Incremental: a file with only new/changed rows merges correctly (transform reads the newest delivered row per key across all files)
 - [x] 3.9 CLI: `funnel-etl init-db`, `funnel-etl run [--trigger ...]`; exit code 1 on failure
 - [x] 3.10 Record every run in `ops.pipeline_run` (start, end, status, row counts, error)
 
@@ -130,11 +130,11 @@ Legend: `[ ]` open, `[x]` done.
 
 ## Phase 9: Tests (Task 2.4)
 
-- [ ] 9.1 pytest setup + small fixture CSVs seeding each edge case
+- [x] 9.1 pytest setup + small fixture CSVs seeding each edge case
 - [ ] 9.2 Unit tests: email, phone, dates, program, channel, campaign match, spend parsing, FX, refunds, status, intake attribution, dedup
 - [ ] 9.3 Integration test: full pipeline on fixture against Postgres, assert final tables
-- [ ] 9.4 Idempotency test (run twice -> same state)
-- [ ] 9.5 Incremental upsert test
+- [x] 9.4 Idempotency test (run twice -> same state)
+- [x] 9.5 Incremental upsert test
 - [ ] 9.6 DQ critical-failure test (raises + alert called)
 - [ ] 9.7 Analytical query tests (known answers on fixture)
 - [ ] 9.8 Single documented test command (`make test`)

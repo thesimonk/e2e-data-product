@@ -82,4 +82,5 @@ scripts/         one-off tools (data profiling)
 sql/ddl/         warehouse DDL, applied in file-name order
 src/funnel_etl/  pipeline package
 tests/           unit and integration tests
+tests/fixtures/  small hand-written extracts with every known data problem
 ```

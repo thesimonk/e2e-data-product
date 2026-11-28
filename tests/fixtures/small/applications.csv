@@ -1,0 +1,7 @@
+application_id,lead_id,email,program,intake,status,applied_date,decision_date
+APP-1,L-001,ann.otieno@mail.example,Data Science,2026-01,ENROLLED,2025-12-10,2025-12-20
+APP-2,L-003,brian.kip@mail.example,Software Engineering,2026-03,Admitted,2026-02-25,2026-03-01
+APP-3,L-004,cate.wanjiru+web@mail.example,Full-Stack Software Engineering,2026-05,enrolled ,2026-04-01,2026-04-10
+APP-4,L-999,hope.atieno@mail.example,UI/UX,2026-07,Rejected,2026-06-01,2026-06-10
+APP-5,L-005,dan.mwangi@mail.example,Cyber Security,2026-05,Withdrawn,2027-04-05,2026-04-20
+APP-6,L-008,gary.ouma@mail.example,DS,2026-07,Applied,2026-06-05,

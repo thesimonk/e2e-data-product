@@ -1,0 +1,8 @@
+transaction_id,student_email,application_id,amount,currency,payment_date,type
+T-1,ANN.OTIENO@MAIL.EXAMPLE,APP-1,100000,KES,2025-12-21,payment
+T-2,ann.otieno@mail.example,APP-1,775.19,usd,2026-01-05,Payment
+T-2,ann.otieno@mail.example,APP-1,775.19,USD,2026-01-05,payment
+T-3,cate.wanjiru@mail.example,APP-3,210000,KES,2026-04-12,payment
+T-4,dan.mwangi@mail.example,APP-5,50000,KES,2026-04-22,payment
+T-5,dan.mwangi@mail.example,APP-5,-50000,KES,2026-05-02,refund
+T-6,nobody@mail.example,APP-404,30000,KES,2026-05-01,payment

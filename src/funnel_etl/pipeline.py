@@ -8,7 +8,7 @@ from pathlib import Path
 from sqlalchemy import Connection, Engine
 
 from funnel_etl.config import PipelineConfig
-from funnel_etl.extract import ExtractResult, extract_source
+from funnel_etl.extract import extract_source
 from funnel_etl.identity import resolve_identities
 from funnel_etl.load import load_warehouse
 from funnel_etl.log import log_step
@@ -17,7 +17,7 @@ from funnel_etl.rejects import write_rejects
 from funnel_etl.runs import finish_run, start_run
 from funnel_etl.transform import (
     TransformResult,
-    read_raw,
+    read_current,
     transform_applications,
     transform_campaigns,
     transform_intakes,
@@ -41,7 +41,6 @@ def _stage(
 def _transform(
     conn: Connection,
     config: PipelineConfig,
-    extracted: dict[str, ExtractResult],
     as_of: date,
     run_id: str,
     counts: dict,
@@ -50,7 +49,7 @@ def _transform(
 
     def raw(name: str):
         source = config.sources[name]
-        return read_raw(conn, name, extracted[name].file_sha256, source.columns), source.columns
+        return read_current(conn, name, source.columns, source.key_columns), source.columns
 
     intakes_raw, cols = raw("intakes")
     intakes = transform_intakes(intakes_raw, cols)
@@ -113,15 +112,13 @@ def run_pipeline(
     step_counts: dict = {"extract": {}, "transform": {}, "load": {}}
     try:
         with engine.begin() as conn:
-            extracted = {}
             for name, source in config.sources.items():
                 result = extract_source(conn, name, source, data_dir, run_id)
-                extracted[name] = result
                 step_counts["extract"][name] = {
                     "rows_in": result.rows_read,
                     "rows_out": result.rows_inserted,
                 }
-            _transform(conn, config, extracted, as_of, run_id, step_counts["transform"])
+            _transform(conn, config, as_of, run_id, step_counts["transform"])
             step_counts["load"] = load_warehouse(conn, config, NameMapper(config))
     except Exception as exc:
         finish_run(engine, run_id, step_counts, error=exc)

@@ -1,0 +1,9 @@
+lead_id,email,phone,full_name,program_interest,campaign,source,created_date,updated_at
+L-001,ann.otieno@mail.example,0712 000 001,ANN OTIENO,Data Science,facebook-data-science-2025-12,FB,2025-12-01,2025-12-02 10:00:00
+L-002,Ann.Otieno+ads@Mail.example,+254 712 000 001,Ann Otieno,DS,FB_Jan_DS,facebook,05/01/2026,2026-01-06 09:00:00
+L-003,,0712 000 003,Brian Kip,SE,Google March - Software Engineering,google,2026-02-20,2026-02-21 08:00:00
+L-004,cate.wanjiru@mail.example,0712-000-004,cate wanjiru,Software Eng,,Referral,03-15-2026,2026-03-16 12:00:00
+L-005,dan.mwangi@mail.example,254712000005,Dan Mwangi,CYBER,N/A,Organic,1 Apr 2026,2026-04-02 12:00:00
+L-006,,0712 000 006,Eve Njeri,UX Design,Referral Program,Referral,2026-05-01,2026-05-01 12:00:00
+L-007,faith.achieng@mail.example,0712000007,Faith Achieng,Basket Weaving,,Organic,2026-05-02,2026-05-02 12:00:00
+L-008,gary.ouma@mail.example,0712000008,Gary Ouma,Data Science,TT_Jun_DS,Tik Tok,2026-06-01,2026-06-01 12:00:00

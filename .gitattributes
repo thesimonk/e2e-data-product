@@ -1,2 +1,3 @@
-# Keep source extracts byte-for-byte as delivered (all use CRLF line endings)
+# Keep source extracts and test fixtures byte-for-byte as delivered (all use CRLF line endings)
 data/raw/** -text
+tests/fixtures/**/*.csv -text
