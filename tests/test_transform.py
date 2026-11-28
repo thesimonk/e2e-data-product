@@ -14,8 +14,10 @@ from funnel_etl.pipeline import run_pipeline
 from funnel_etl.transform import (
     attribute_intake,
     transform_applications,
+    transform_campaigns,
     transform_intakes,
     transform_leads,
+    transform_payments,
     transform_program_fees,
 )
 
@@ -342,3 +344,153 @@ def test_future_applied_date_is_blanked_and_flagged_and_decision_kept():
     assert row["applied_date_issue"] == "FUTURE"
     assert row["decision_date"] == date(2026, 1, 27)
     assert row["decision_date_issue"] is None
+
+
+# ---------------------------------------------------------------- duplicates
+
+
+def test_identical_duplicate_after_cleaning_is_duplicate_row():
+    # Same lead twice, differing only in case: the cleaned rows are identical
+    result = transform_leads(
+        raw_frame(LEAD_COLS, [lead(), lead(email="ANN.B+FB@MAIL.EXAMPLE")]),
+        LEAD_COLS,
+        MAPPER,
+        INTAKES,
+        AS_OF,
+        14,
+    )
+
+    assert len(result.clean) == 1
+    assert list(result.rejects["reason_code"]) == ["DUPLICATE_ROW"]
+
+
+# ---------------------------------------------------------------- payments
+
+PAY_COLS = CONFIG.sources["payments"].columns
+APPS = pd.DataFrame(
+    {
+        "application_id": ["APP-1", "APP-2", "APP-3"],
+        "email": ["ann@x.example", "bob@x.example", "bob@x.example"],
+        "identity_key": ["email:ann@x.example", "email:bob@x.example", "email:bob@x.example"],
+    }
+)
+
+
+def payment(**overrides: str) -> list[str]:
+    row = {
+        "transaction_id": "T-1",
+        "student_email": "ANN@X.EXAMPLE",
+        "application_id": "APP-1",
+        "amount": "387.60",
+        "currency": "usd",
+        "payment_date": "2026-02-10",
+        "type": "Payment",
+    }
+    row.update(overrides)
+    return [row[c] for c in PAY_COLS]
+
+
+def run_payments(*rows):
+    return transform_payments(raw_frame(PAY_COLS, list(rows)), PAY_COLS, CONFIG, APPS, AS_OF)
+
+
+def test_usd_payment_is_converted_to_kes():
+    row = run_payments(payment()).clean.iloc[0]
+
+    assert (row["currency"], row["fx_rate"]) == ("USD", Decimal("129"))
+    assert row["amount_kes"] == Decimal("50000.40")  # 387.60 x 129
+    assert not row["is_refund"]
+    assert row["identity_key"] == "email:ann@x.example"
+
+
+def test_refund_stays_negative_and_is_flagged():
+    row = run_payments(payment(amount="-50000", currency="KES", type="REFUND")).clean.iloc[0]
+
+    assert row["is_refund"]
+    assert row["amount_kes"] == Decimal("-50000.00")
+
+
+def test_case_only_duplicate_transaction_is_duplicate_row():
+    result = run_payments(payment(), payment(type="payment", currency="USD"))
+
+    assert len(result.clean) == 1
+    assert list(result.rejects["reason_code"]) == ["DUPLICATE_ROW"]
+
+
+def test_conflicting_duplicate_transaction_is_duplicate_key():
+    result = run_payments(payment(), payment(amount="400.00"))
+
+    assert list(result.rejects["reason_code"]) == ["DUPLICATE_KEY"]
+
+
+def test_unknown_application_is_recovered_by_email_when_unambiguous():
+    row = run_payments(payment(application_id="", student_email="ann@x.example")).clean.iloc[0]
+
+    assert row["application_id"] == "APP-1"
+
+
+@pytest.mark.parametrize(
+    "overrides, reason",
+    [
+        ({"application_id": "APP-404", "student_email": "nobody@x.example"}, "UNKNOWN_STUDENT"),
+        ({"application_id": "", "student_email": "bob@x.example"}, "UNKNOWN_STUDENT"),  # 2 apps
+        ({"type": "chargeback"}, "INVALID_TYPE"),
+        ({"amount": "-10"}, "BAD_AMOUNT"),  # payment must be positive
+        ({"type": "refund", "amount": "10"}, "BAD_AMOUNT"),  # refund must be negative
+        ({"currency": "EUR"}, "UNKNOWN_CURRENCY"),
+        ({"payment_date": "2026-12-01"}, "FUTURE_DATE"),
+    ],
+)
+def test_bad_payments_are_rejected_with_reason(overrides, reason):
+    result = run_payments(payment(**overrides))
+
+    assert result.clean.empty
+    assert list(result.rejects["reason_code"]) == [reason]
+
+
+# ---------------------------------------------------------------- campaign spend
+
+CAMP_COLS = CONFIG.sources["campaigns"].columns
+
+
+def spend(**overrides: str) -> list[str]:
+    row = {
+        "campaign": "Facebook - Data Science",
+        "channel": "Facebook",
+        "month": "2026-01",
+        "spend": "Ksh 49,000",
+        "currency": "",
+    }
+    row.update(overrides)
+    return [row[c] for c in CAMP_COLS]
+
+
+def run_campaigns(*rows):
+    return transform_campaigns(raw_frame(CAMP_COLS, list(rows)), CAMP_COLS, CONFIG, MAPPER, AS_OF)
+
+
+def test_spend_currency_comes_from_text_when_column_is_blank():
+    rows = run_campaigns(spend(), spend(month="2026-02", spend="$405")).clean
+
+    assert list(rows["currency"]) == ["KES", "USD"]
+    assert list(rows["spend_kes"]) == [Decimal("49000.00"), Decimal("52245.00")]
+    assert rows.iloc[0]["month_start"] == date(2026, 1, 1)
+
+
+@pytest.mark.parametrize(
+    "overrides, reason",
+    [
+        ({"spend": "$405", "currency": "KES"}, "CURRENCY_CONFLICT"),
+        ({"spend": "15000"}, "MISSING_VALUE"),  # no currency anywhere
+        ({"campaign": "Referral Program"}, "UNKNOWN_CAMPAIGN"),  # offline: no spend expected
+        ({"campaign": "Summer Promo"}, "UNKNOWN_CAMPAIGN"),
+        ({"channel": "TikTok"}, "CHANNEL_MISMATCH"),
+        ({"month": "2026-13"}, "BAD_DATE"),
+        ({"month": "2026-12"}, "FUTURE_DATE"),
+    ],
+)
+def test_bad_spend_rows_are_rejected_with_reason(overrides, reason):
+    result = run_campaigns(spend(**overrides))
+
+    assert result.clean.empty
+    assert list(result.rejects["reason_code"]) == [reason]

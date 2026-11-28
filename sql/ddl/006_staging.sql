@@ -70,6 +70,39 @@ CREATE TABLE IF NOT EXISTS staging.people (
     CONSTRAINT pk_staging_people PRIMARY KEY (identity_key)
 );
 
+CREATE TABLE IF NOT EXISTS staging.payments (
+    transaction_id     text          NOT NULL,
+    application_id     text          NOT NULL,  -- from the source, or found by student email
+    student_email      text,
+    amount_original    numeric(14,2) NOT NULL,  -- refunds negative
+    currency           char(3)       NOT NULL,
+    fx_rate            numeric(12,4) NOT NULL,
+    amount_kes         numeric(14,2) NOT NULL,
+    payment_date       date          NOT NULL,
+    is_refund          boolean       NOT NULL,
+    identity_key       text          NOT NULL,  -- person of the linked application
+    source_file        text          NOT NULL,
+    source_row_number  integer       NOT NULL,
+    record_hash        text          NOT NULL,
+    CONSTRAINT pk_staging_payments PRIMARY KEY (transaction_id)
+);
+
+CREATE TABLE IF NOT EXISTS staging.campaigns (
+    campaign_name      text          NOT NULL,
+    channel_name       text          NOT NULL,
+    month_start        date          NOT NULL,
+    spend_original     numeric(14,2) NOT NULL,
+    currency           char(3)       NOT NULL,  -- from the column, or from the spend text when blank
+    fx_rate            numeric(12,4) NOT NULL,
+    spend_kes          numeric(14,2) NOT NULL,
+    source_file        text          NOT NULL,
+    source_row_number  integer       NOT NULL,
+    record_hash        text          NOT NULL,
+    CONSTRAINT pk_staging_campaigns PRIMARY KEY (campaign_name, month_start)
+);
+
+COMMENT ON TABLE staging.payments IS 'Cleaned payments.csv, one row per unique transaction_id';
+COMMENT ON TABLE staging.campaigns IS 'Cleaned campaigns.csv, one row per campaign per month';
 COMMENT ON TABLE staging.applications IS 'Cleaned applications.csv, one row per application_id';
 COMMENT ON TABLE staging.people IS 'One row per resolved person across leads and applications';
 COMMENT ON TABLE staging.intakes IS 'Cleaned intakes.csv, one row per intake';

@@ -18,8 +18,10 @@ from funnel_etl.transform import (
     TransformResult,
     read_raw,
     transform_applications,
+    transform_campaigns,
     transform_intakes,
     transform_leads,
+    transform_payments,
     transform_program_fees,
     write_staging,
 )
@@ -84,6 +86,14 @@ def _transform(
     write_staging(conn, "people", people)
     log_step("identity", "people", rows_in=len(leads.clean) + len(apps.clean), rows_out=len(people))
     counts["people"] = {"rows_out": len(people)}
+
+    pay_raw, cols = raw("payments")
+    payments = transform_payments(pay_raw, cols, config, apps.clean, as_of)
+    _stage(conn, "payments", payments, run_id, len(pay_raw), counts)
+
+    camp_raw, cols = raw("campaigns")
+    campaigns = transform_campaigns(camp_raw, cols, config, mapper, as_of)
+    _stage(conn, "campaigns", campaigns, run_id, len(camp_raw), counts)
 
 
 def run_pipeline(

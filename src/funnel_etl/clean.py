@@ -28,6 +28,13 @@ class Reason(StrEnum):
     DUPLICATE_KEY = "DUPLICATE_KEY"
     INVALID_INTAKE = "INVALID_INTAKE"
     BAD_AMOUNT = "BAD_AMOUNT"
+    DUPLICATE_ROW = "DUPLICATE_ROW"
+    INVALID_TYPE = "INVALID_TYPE"
+    UNKNOWN_CURRENCY = "UNKNOWN_CURRENCY"
+    CURRENCY_CONFLICT = "CURRENCY_CONFLICT"
+    UNKNOWN_STUDENT = "UNKNOWN_STUDENT"
+    UNKNOWN_CAMPAIGN = "UNKNOWN_CAMPAIGN"
+    CHANNEL_MISMATCH = "CHANNEL_MISMATCH"
 
 
 class RejectRow(ValueError):
@@ -176,3 +183,23 @@ def check_not_future(value: date | None, as_of: date, field: str) -> date | None
     if value is not None and value > as_of:
         raise RejectRow(Reason.FUTURE_DATE, f"{field} {value} is after {as_of}")
     return value
+
+
+# ---------------------------------------------------------------- spend text (4.14)
+
+_SPEND_RE = re.compile(r"^(usd|kes|ksh\.?|\$)?\s*(\d[\d,]*(?:\.\d+)?)$")
+_SPEND_MARKERS = {"usd": "USD", "$": "USD", "kes": "KES", "ksh": "KES", "ksh.": "KES"}
+
+
+def parse_spend(value: str | None) -> tuple[Decimal, str | None]:
+    """Read spend typed as text. Returns (amount, currency from the marker or None).
+
+    'Ksh 50,500' -> (50500, 'KES'), 'KSh. 21,000' -> (21000, 'KES'), '$405' -> (405, 'USD'),
+    'USD 340' -> (340, 'USD'), '15000' -> (15000, None).
+    """
+    text = required(value, "spend").lower()
+    match = _SPEND_RE.match(text)
+    if not match:
+        raise RejectRow(Reason.BAD_AMOUNT, f"spend is not an amount: {value!r}")
+    marker, number = match.groups()
+    return Decimal(number.replace(",", "")), _SPEND_MARKERS.get(marker) if marker else None

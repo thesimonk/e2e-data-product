@@ -1,4 +1,5 @@
 from datetime import date, datetime
+from decimal import Decimal
 
 import pytest
 
@@ -9,6 +10,7 @@ from funnel_etl.clean import (
     normalise_email,
     normalise_phone,
     parse_date,
+    parse_spend,
     parse_timestamp,
 )
 
@@ -117,3 +119,28 @@ def test_future_date_is_rejected_but_today_is_allowed():
         check_not_future(date(2026, 11, 21), as_of, "applied_date")
     assert err.value.reason == Reason.FUTURE_DATE
     assert "applied_date" in err.value.detail
+
+
+# ---------------------------------------------------------------- spend text
+
+
+@pytest.mark.parametrize(
+    "raw, expected",
+    [
+        ("Ksh 50,500", (Decimal("50500"), "KES")),
+        ("KSh. 21,000", (Decimal("21000"), "KES")),
+        ("KES 16,000", (Decimal("16000"), "KES")),
+        ("$405", (Decimal("405"), "USD")),
+        ("USD 340", (Decimal("340"), "USD")),
+        ("15000", (Decimal("15000"), None)),
+        (" $1,250.50 ", (Decimal("1250.50"), "USD")),
+    ],
+)
+def test_parse_spend(raw, expected):
+    assert parse_spend(raw) == expected
+
+
+@pytest.mark.parametrize("raw", ["", "about 5k", "EUR 100", "Ksh -500"])
+def test_unreadable_spend_is_rejected(raw):
+    with pytest.raises(RejectRow):
+        parse_spend(raw)

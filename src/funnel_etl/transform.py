@@ -11,6 +11,7 @@ import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date, timedelta
+from decimal import ROUND_HALF_UP, Decimal
 
 import pandas as pd
 from sqlalchemy import Connection, text
@@ -24,9 +25,11 @@ from funnel_etl.clean import (
     normalise_phone,
     parse_amount,
     parse_date,
+    parse_spend,
     parse_timestamp,
     required,
 )
+from funnel_etl.config import PipelineConfig
 from funnel_etl.mapping import UNATTRIBUTED, NameMapper
 
 META = ["source_file", "source_row_number", "record_hash"]
@@ -47,15 +50,22 @@ def apply_rules(
     rule: Callable[[Row], dict],
     key: tuple[str, ...],
 ) -> TransformResult:
-    """Run `rule` on every raw row. Later rows repeating a cleaned key are DUPLICATE_KEY."""
-    clean, rejects, seen = [], [], set()
+    """Run `rule` on every raw row; the first row for a key wins.
+
+    A later row with the same key is DUPLICATE_ROW when it is identical to the first after
+    cleaning (safe to drop), and DUPLICATE_KEY when its content differs (needs a look).
+    """
+    clean, rejects = [], []
+    seen: dict[tuple, dict] = {}
     for row in raw.to_dict("records"):
         try:
             out = rule(row)
             row_key = tuple(out[k] for k in key)
             if row_key in seen:
-                raise RejectRow(Reason.DUPLICATE_KEY, f"{key} {row_key} already seen in this file")
-            seen.add(row_key)
+                if seen[row_key] == out:
+                    raise RejectRow(Reason.DUPLICATE_ROW, f"{row_key} repeats an earlier row")
+                raise RejectRow(Reason.DUPLICATE_KEY, f"{row_key} seen earlier with other values")
+            seen[row_key] = out
         except RejectRow as err:
             rejects.append(
                 {
@@ -236,3 +246,137 @@ def transform_applications(
         }
 
     return apply_rules(raw, columns, rule, key=("application_id",))
+
+
+# ---------------------------------------------------------------- money helpers
+
+CENT = Decimal("0.01")
+
+
+def to_kes(
+    amount: Decimal, currency: str, on: date, config: PipelineConfig
+) -> tuple[Decimal, Decimal]:
+    """(rate, amount in KES rounded to cents). Unknown currency rejects the row."""
+    try:
+        rate = config.fx_rate(currency, on)
+    except KeyError:
+        raise RejectRow(Reason.UNKNOWN_CURRENCY, f"no KES rate for {currency!r} on {on}") from None
+    return rate, (amount * rate).quantize(CENT, rounding=ROUND_HALF_UP)
+
+
+# ---------------------------------------------------------------- payments (4.12, 4.13, 4.15, 4.16)
+
+
+def transform_payments(
+    raw: pd.DataFrame,
+    columns: list[str],
+    config: PipelineConfig,
+    applications: pd.DataFrame,
+    as_of: date,
+) -> TransformResult:
+    """Clean payments and link each one to an application.
+
+    Refunds keep their negative amount so they reduce collected revenue; they are flagged
+    is_refund and never counted as a new payment.
+    """
+    identity_by_app = dict(
+        zip(applications["application_id"], applications["identity_key"], strict=True)
+    )
+    apps_per_email = (
+        applications.dropna(subset=["email"]).groupby("email")["application_id"].agg(list)
+    )
+    sole_app_by_email = {e: ids[0] for e, ids in apps_per_email.items() if len(ids) == 1}
+
+    def rule(row: Row) -> dict:
+        transaction_id = required(row["transaction_id"], "transaction_id")
+        kind = required(row["type"], "type").lower()
+        if kind not in ("payment", "refund"):
+            raise RejectRow(Reason.INVALID_TYPE, f"type must be payment or refund: {row['type']!r}")
+        amount = parse_amount(row["amount"], "amount")
+        if kind == "payment" and amount <= 0:
+            raise RejectRow(Reason.BAD_AMOUNT, f"payment amount must be positive: {amount}")
+        if kind == "refund" and amount >= 0:
+            raise RejectRow(Reason.BAD_AMOUNT, f"refund amount must be negative: {amount}")
+        currency = required(row["currency"], "currency").upper()
+        paid_on = check_not_future(
+            parse_date(required(row["payment_date"], "payment_date")), as_of, "payment_date"
+        )
+        email = normalise_email(row["student_email"])
+
+        application_id = row["application_id"].strip()
+        if application_id not in identity_by_app:
+            application_id = sole_app_by_email.get(email)
+        if application_id is None:
+            raise RejectRow(
+                Reason.UNKNOWN_STUDENT,
+                f"application_id {row['application_id']!r} not found; "
+                "email matches no single application",
+            )
+        rate, amount_kes = to_kes(amount, currency, paid_on, config)
+        return {
+            "transaction_id": transaction_id,
+            "application_id": application_id,
+            "student_email": email,
+            "amount_original": amount,
+            "currency": currency,
+            "fx_rate": rate,
+            "amount_kes": amount_kes,
+            "payment_date": paid_on,
+            "is_refund": kind == "refund",
+            "identity_key": identity_by_app[application_id],
+        }
+
+    return apply_rules(raw, columns, rule, key=("transaction_id",))
+
+
+# ---------------------------------------------------------------- campaign spend (4.14)
+
+_MONTH_RE = re.compile(r"^(\d{4})-(\d{2})$")
+
+
+def transform_campaigns(
+    raw: pd.DataFrame,
+    columns: list[str],
+    config: PipelineConfig,
+    mapper: NameMapper,
+    as_of: date,
+) -> TransformResult:
+    """Clean monthly campaign spend. Missing months stay missing; they are not filled with 0."""
+
+    def rule(row: Row) -> dict:
+        name = mapper.campaign(row["campaign"])
+        if name is None or not mapper.campaign_info(name).is_paid:
+            raise RejectRow(
+                Reason.UNKNOWN_CAMPAIGN, f"not a known paid campaign: {row['campaign']!r}"
+            )
+        channel = mapper.channel(row["channel"])
+        if channel != mapper.campaign_info(name).channel:
+            raise RejectRow(
+                Reason.CHANNEL_MISMATCH, f"channel {channel!r} does not match campaign {name!r}"
+            )
+        month = _MONTH_RE.match(required(row["month"], "month"))
+        if not month or not 1 <= int(month[2]) <= 12:
+            raise RejectRow(Reason.BAD_DATE, f"month is not YYYY-MM: {row['month']!r}")
+        month_start = check_not_future(date(int(month[1]), int(month[2]), 1), as_of, "month")
+
+        amount, marker = parse_spend(row["spend"])
+        column = row["currency"].strip().upper() or None
+        if column and marker and column != marker:
+            raise RejectRow(
+                Reason.CURRENCY_CONFLICT, f"currency column {column} but spend says {marker}"
+            )
+        currency = column or marker
+        if currency is None:
+            raise RejectRow(Reason.MISSING_VALUE, "no currency in column or spend text")
+        rate, spend_kes = to_kes(amount, currency, month_start, config)
+        return {
+            "campaign_name": name,
+            "channel_name": channel,
+            "month_start": month_start,
+            "spend_original": amount,
+            "currency": currency,
+            "fx_rate": rate,
+            "spend_kes": spend_kes,
+        }
+
+    return apply_rules(raw, columns, rule, key=("campaign_name", "month_start"))
