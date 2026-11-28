@@ -15,8 +15,8 @@ Legend: `[ ]` open, `[x]` done, **(D)** = decision with a proposed default, conf
 - [x] 0.1 Add `TODO.md` (this file) and `.gitignore` (Python, venv, `.env`, caches, logs, generated data, local DB files)
 - [x] 0.2 Stack: PostgreSQL 16, Python 3.12, pandas, SQLAlchemy + psycopg, pandera, Flask + Dash, pytest, ruff (see `docs/decisions.md`)
 - [x] 0.3 Orchestrator: Prefect (see `docs/decisions.md`)
-- [ ] 0.4 Environment: install Docker Engine + Compose plugin locally (currently **missing**); local Python 3.14 → pin 3.12 in Docker/CI
-- [ ] 0.5 `pyproject.toml` (package metadata, dependencies, ruff + pytest config); `src/` layout
+- [x] 0.4 Environment: Docker Engine 29.1 + Compose 2.40 installed; local Python is 3.14, so 3.12 is pinned in Docker/CI (11.1, 11.5)
+- [x] 0.5 `pyproject.toml` (package metadata, dependencies, ruff + pytest config); `src/` layout
 - [ ] 0.6 `Makefile` with `setup`, `up`, `down`, `pipeline`, `test`, `lint`, `perf` targets
 - [ ] 0.7 Copy provided CSVs + `README_data.md` into `data/raw/` (synthetic data; needed for clean-machine run). Do **not** commit the project brief PDF
 - [ ] 0.8 `.env.example` with every config variable (no secrets)

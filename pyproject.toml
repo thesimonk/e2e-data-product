@@ -1,0 +1,41 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "e2e-data-product"
+version = "0.1.0"
+description = "Admissions funnel and revenue data product: ETL pipeline, star-schema warehouse and dashboard"
+requires-python = ">=3.12"
+authors = [{ name = "thesimonk" }]
+dependencies = [
+    "pandas>=2.2",
+    "SQLAlchemy>=2.0",
+    "psycopg[binary]>=3.2",
+    "PyYAML>=6.0",
+    "pydantic-settings>=2.4",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3",
+    "ruff>=0.6",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/funnel_etl"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+markers = [
+    "integration: needs a running PostgreSQL database",
+]
