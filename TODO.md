@@ -63,8 +63,8 @@ Legend: `[ ]` open, `[x]` done.
 - [ ] 3.6 Load: upsert (`INSERT ... ON CONFLICT DO UPDATE`) into dims and facts; SCD2 merge for program
 - [ ] 3.7 Idempotency: same input twice -> identical warehouse state (file-hash skip + natural-key upserts)
 - [ ] 3.8 Incremental: a file with only new/changed rows merges correctly (change detection via `updated_at` / row hash)
-- [ ] 3.9 CLI: `funnel-etl run [--source ...] [--full-refresh]`
-- [ ] 3.10 Record every run in `ops.pipeline_run` (start, end, status, row counts, error)
+- [x] 3.9 CLI: `funnel-etl init-db`, `funnel-etl run [--trigger ...]`; exit code 1 on failure
+- [x] 3.10 Record every run in `ops.pipeline_run` (start, end, status, row counts, error)
 
 ## Phase 4: Cleaning rules (Task 2.2)
 

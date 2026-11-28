@@ -3,7 +3,7 @@ VENV   := .venv
 BIN    := $(VENV)/bin
 
 .DEFAULT_GOAL := help
-.PHONY: help setup lint format test test-db test-db-down profile clean
+.PHONY: help setup lint format test test-db test-db-down init-db pipeline profile clean
 
 help: ## Show available commands
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-10s %s\n", $$1, $$2}'
@@ -32,6 +32,12 @@ test-db: ## Start a throwaway PostgreSQL for integration tests (port 55432)
 
 test-db-down: ## Stop the integration-test PostgreSQL
 	docker stop funnel-test-db
+
+init-db: ## Create or update warehouse tables (uses .env)
+	$(BIN)/funnel-etl init-db
+
+pipeline: ## Run the pipeline once (uses .env)
+	$(BIN)/funnel-etl run
 
 profile: ## Profile the raw extracts into docs/data_profile.md
 	$(BIN)/python scripts/profile_data.py --data-dir data/raw --out docs/data_profile.md
