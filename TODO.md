@@ -153,8 +153,8 @@ Legend: `[ ]` open, `[x]` done.
 - [x] 10.10 Empty, loading and no-data states
 - [x] 10.11 Chart standards: titles, labelled axes, KES units, sensible defaults, no decorative chart types
 - [x] 10.12 Basic auth + roles (finance vs admissions); revenue view restricted to finance; documented SSO hook
-- [ ] 10.13 App tests (DAL + route smoke tests + auth/role test)
-- [ ] 10.14 `docs/user_guide.md` (one page; metric definitions identical to SQL)
+- [x] 10.13 App tests (DAL + route smoke tests + auth/role test)
+- [x] 10.14 `docs/user_guide.md` (one page; metric definitions identical to SQL)
 
 ## Phase 11: Deployment (Task 4.1)
 
