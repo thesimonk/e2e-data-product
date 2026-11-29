@@ -164,7 +164,37 @@ then point the dashboard at the backfilled warehouse.
 
 ## Release and rollback
 
-_To be written (TODO 11.6)._
+One Docker image runs the pipeline, the scheduler and the dashboard, so what was tested is
+exactly what runs. Environments differ only in their `.env` (in production, values come from a
+secret manager, never from Git).
+
+**Promoting a change: dev, then staging, then production**
+
+1. **Dev:** work on a branch, run `make test` and `make up` locally. Open a pull request; CI runs
+   lint, the full test suite against PostgreSQL and a Docker build.
+2. **Merge to main:** CI builds the image once and tags it with the commit SHA (pushed to a
+   registry such as GitHub Container Registry; not set up in this repo).
+3. **Staging:** deploy that SHA. The `migrate` step applies the DDL, then a pipeline run loads the
+   latest extracts. Check the run is green in `ops.pipeline_run` and `ops.dq_result`, and compare
+   headline numbers (leads, applications, net revenue per intake) with production. Any
+   difference must be explained by the change.
+4. **Production:** deploy the *same* image (same SHA, not a rebuild) after sign-off, at a quiet
+   time (not Monday morning). Tag the commit as a release, e.g. `v1.4.0`.
+
+**Database changes** are written to be safe in both directions where possible: add before
+removing (new columns and tables first, code that uses them next, old ones dropped in a later
+release). The DDL files are idempotent, so applying them twice is harmless. A change that is not
+additive gets its own numbered file and a backup (`pg_dump`) is taken just before `migrate` runs.
+
+**Rolling back**
+
+- **Code or dashboard problem:** redeploy the previous image tag. With additive database
+  changes the old code still works against the new schema, so nothing else is needed.
+- **Bad numbers after a load:** the raw layer keeps every delivered file, so re-running the
+  pipeline at the previous version rebuilds the warehouse and marts from the same files. A
+  critical data-quality failure already rolls a run back by itself.
+- **Broken schema migration:** restore the backup taken before `migrate`, then redeploy the
+  previous image.
 
 ## Known limitations and next steps
 
