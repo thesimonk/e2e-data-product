@@ -178,9 +178,9 @@ Legend: `[ ]` open, `[x]` done.
 
 ## Phase 13: Stakeholder communication & README (Part 5)
 
-- [ ] 13.1 Run full pipeline; extract 2-3 real findings and caution numbers from the data
-- [ ] 13.2 `docs/exec_summary.md` (half page, plain language, for Director of Admissions)
-- [ ] 13.3 `docs/requirements_conflict.md` (150-250 words)
+- [x] 13.1 Run full pipeline; extract 2-3 real findings and caution numbers from the data
+- [x] 13.2 `docs/exec_summary.md` (half page, plain language, for Director of Admissions)
+- [x] 13.3 `docs/requirements_conflict.md` (150-250 words)
 - [ ] 13.4 README: clean-machine setup & run, architecture diagram/data flow, design decisions + rejected alternatives
 - [ ] 13.5 README: known limitations + next steps in priority order
 - [ ] 13.6 README: AI-use note (how AI tools were used and how output was checked)
