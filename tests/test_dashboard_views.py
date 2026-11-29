@@ -174,3 +174,38 @@ def test_marketing_tab_renders(loaded):
 
     assert "Cost per lead by channel (3-month rolling)" in body
     assert "The intake filter does not apply here" in body
+
+
+def test_revenue_matches_reference_query(data, loaded):
+    df = data.revenue_by_intake(Filters()).set_index("intake_code")
+    q3 = {r["intake_code"]: r for r in reference(loaded, "q3_revenue_vs_expected_by_intake.sql")}
+
+    assert set(df.index) == set(q3)
+    for intake, ref in q3.items():
+        for column in (
+            "enrolled",
+            "expected_kes",
+            "collected_kes",
+            "outstanding_kes",
+            "kept_from_withdrawals_kes",
+        ):
+            assert abs(float(df.loc[intake, column]) - float(ref[column])) < 0.005, (
+                intake,
+                column,
+            )
+
+
+def test_cash_by_month_respects_dates(data):
+    all_months = data.cash_by_month(Filters())
+    may = data.cash_by_month(Filters(date_from=date(2026, 5, 1), date_to=date(2026, 5, 31)))
+
+    assert all_months["net_kes"].sum() == data.revenue_by_intake(Filters())["collected_kes"].sum()
+    assert list(may["refunded_kes"]) == [-50000]  # Dan's refund on 2 May
+    assert list(may["paid_kes"]) == [0]
+
+
+def test_revenue_tab_renders_for_finance(loaded):
+    body = render_tab(client_for(loaded, "cfo", "pw-f"), "revenue")
+
+    assert "Collected versus outstanding fees by intake (KES)" in body
+    assert "Cash received per month" in body

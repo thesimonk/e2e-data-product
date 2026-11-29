@@ -13,7 +13,7 @@ from dash import Dash, Input, Output, dcc, html
 
 from funnel_app.auth import current_user
 from funnel_app.data import DataAccess, Filters
-from funnel_app.views import funnel, marketing
+from funnel_app.views import funnel, marketing, revenue
 
 NAIROBI = ZoneInfo("Africa/Nairobi")
 
@@ -25,7 +25,7 @@ TABS = [
     ("quality", "Data quality"),
 ]
 
-VIEWS = {"funnel": funnel, "marketing": marketing}
+VIEWS = {"funnel": funnel, "marketing": marketing, "revenue": revenue}
 
 FILTER_INPUTS = [
     Input("filter-intake", "value"),

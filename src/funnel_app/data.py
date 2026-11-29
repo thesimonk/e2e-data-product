@@ -212,3 +212,53 @@ class DataAccess:
             """,
             filters,
         )
+
+    # ------------------------------------------------------------ revenue (finance only)
+
+    def revenue_by_intake(self, filters: Filters) -> pd.DataFrame:
+        """Expected, collected and outstanding fees per intake in KES. Definitions match
+        sql/queries/q3_revenue_vs_expected_by_intake.sql. Not affected by the date range:
+        these are totals to date for each intake."""
+        return self._cached(
+            "revenue_by_intake",
+            """
+            SELECT i.intake_code,
+                   count(*) FILTER (WHERE a.is_enrolled) AS enrolled,
+                   coalesce(sum(a.fee_kes) FILTER (WHERE a.is_enrolled), 0) AS expected_kes,
+                   coalesce(sum(a.net_kes), 0) AS collected_kes,
+                   coalesce(sum(a.net_kes) FILTER (WHERE a.is_enrolled), 0)
+                       AS collected_from_enrolled_kes,
+                   coalesce(sum(a.net_kes) FILTER (WHERE NOT a.is_enrolled), 0)
+                       AS kept_from_withdrawals_kes,
+                   coalesce(sum(CASE WHEN a.fee_kes - a.net_kes < 5 THEN 0
+                                     ELSE a.fee_kes - a.net_kes END)
+                            FILTER (WHERE a.is_enrolled), 0) AS outstanding_kes
+            FROM mart.application_outcome a
+            JOIN dw.dim_intake i USING (intake_key)
+            WHERE (:all_intakes OR i.intake_code = ANY(:intakes))
+              AND (:all_programs OR a.program_lineage = ANY(:programs))
+            GROUP BY i.intake_code, i.start_date
+            ORDER BY i.start_date
+            """,
+            filters,
+        )
+
+    def cash_by_month(self, filters: Filters) -> pd.DataFrame:
+        """Payments and refunds per month in KES, for the date range and filters."""
+        return self._cached(
+            "cash_by_month",
+            """
+            SELECT date_trunc('month', p.payment_date)::date AS month_start,
+                   sum(p.paid_kes) AS paid_kes,
+                   sum(p.refunded_kes) AS refunded_kes,
+                   sum(p.paid_kes) + sum(p.refunded_kes) AS net_kes
+            FROM mart.payment_daily p
+            JOIN dw.dim_intake i USING (intake_key)
+            WHERE (:all_intakes OR i.intake_code = ANY(:intakes))
+              AND (:all_programs OR p.program_lineage = ANY(:programs))
+              AND p.payment_date BETWEEN :date_from AND :date_to
+            GROUP BY 1
+            ORDER BY 1
+            """,
+            filters,
+        )

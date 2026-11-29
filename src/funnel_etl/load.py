@@ -346,6 +346,7 @@ MARTS = (  # in dependency order
     "mart.channel_month",
     "mart.lead_person",
     "mart.channel_month_program",
+    "mart.payment_daily",
 )
 
 

@@ -38,8 +38,15 @@ SELECT a.application_id,
        ld.full_date AS first_lead_date,
        pd.full_date AS first_payment_date,
        coalesce(pay.net_kes, 0) AS net_kes,
-       coalesce(pay.net_kes, 0) > 0 AS is_paid
+       coalesce(pay.net_kes, 0) > 0 AS is_paid,
+       -- fee for the program name applied under, in force on the applied date (or intake
+       -- start when the applied date was blanked); same rule as q3
+       (SELECT f.fee_kes FROM dw.ref_program_fee f
+         WHERE f.program_key = a.program_key
+           AND f.effective_from <= coalesce(ad.full_date, i.start_date)
+         ORDER BY f.effective_from DESC LIMIT 1) AS fee_kes
 FROM dw.fct_application a
+JOIN dw.dim_intake i USING (intake_key)
 JOIN dw.dim_program p USING (program_key)
 LEFT JOIN dw.fct_lead own ON own.lead_id = a.lead_id
 LEFT JOIN first_lead fl ON fl.person_key = a.person_key
@@ -186,3 +193,23 @@ WITH DATA;
 
 CREATE UNIQUE INDEX IF NOT EXISTS uq_channel_month_program
     ON mart.channel_month_program (channel_key, program_lineage, month_start);
+
+-- ---------------------------------------------------------------- payment_daily
+-- Payments and refunds per day, intake, program and whether the student is Enrolled. Small
+-- enough to filter by any date range instantly; used for cash collected in a period.
+
+CREATE MATERIALIZED VIEW IF NOT EXISTS mart.payment_daily AS
+SELECT d.full_date AS payment_date,
+       a.intake_key,
+       a.program_lineage,
+       a.is_enrolled,
+       coalesce(sum(y.amount_kes) FILTER (WHERE NOT y.is_refund), 0) AS paid_kes,
+       coalesce(sum(y.amount_kes) FILTER (WHERE y.is_refund), 0) AS refunded_kes
+FROM dw.fct_payment y
+JOIN dw.dim_date d ON d.date_key = y.payment_date_key
+JOIN mart.application_outcome a USING (application_id)
+GROUP BY 1, 2, 3, 4
+WITH DATA;
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_payment_daily
+    ON mart.payment_daily (payment_date, intake_key, program_lineage, is_enrolled);
