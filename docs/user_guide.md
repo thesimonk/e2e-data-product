@@ -32,7 +32,7 @@ automatically every Monday morning. Sign in with the username and password you w
 | --- | --- |
 | Spend | Campaign spend that month, in KES (US dollars converted at 129 KES) |
 | Cost per lead | Spend divided by people who enquired through the channel that month |
-| Cost per enrolled student | Spend divided by students whose first payment was that month, credited to their channel |
+| Cost per enrolled student | Spend divided by paying students (payments minus refunds above zero) whose first payment was that month, credited to their channel |
 | 3-month rolling | Spend over the month and the two before it, divided by leads (or students) over the same three months; it smooths out quiet months |
 
 Only paid channels (Facebook, Google Ads, Instagram, LinkedIn, TikTok) have spend. The intake
