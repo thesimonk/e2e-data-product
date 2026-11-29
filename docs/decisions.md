@@ -88,7 +88,7 @@ The SQL in `sql/queries/` is the source of truth; each file starts with its defi
 
 | Metric | Definition | Why |
 | --- | --- | --- |
-| Leads | Distinct people with a lead in the intake and program | 1,470 people have more than one lead record; counting records would inflate the funnel |
+| Leads | People with a lead for the intake and program; someone interested in two intakes counts in each, so totals are the sum of the rows | 1,470 people have more than one lead record, so records would inflate the funnel. Counting distinct people overall (18,400) instead of per row (19,311) made totals disagree with the rows and could not be pre-aggregated: 3.1 s per load at 1M leads |
 | Admitted | Admitted, Enrolled or Withdrawn | All three were offered a place |
 | Paid | Payments minus refunds above zero | A fully refunded student is not a paying student |
 | Channel of a student | Channel of the application's own lead, else of the person's first lead | The lead the application came from is the best evidence of what brought them in |

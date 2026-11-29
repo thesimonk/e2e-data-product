@@ -9,8 +9,11 @@ from sqlalchemy import Engine, create_engine
 DDL_DIR = Path(__file__).resolve().parents[2] / "sql" / "ddl"
 
 
-def make_engine(database_url: str) -> Engine:
-    return create_engine(database_url, pool_pre_ping=True)
+def make_engine(database_url: str, work_mem: str | None = None) -> Engine:
+    """Engine with connection checks. `work_mem` raises PostgreSQL's per-sort memory for this
+    engine's connections only (the dashboard uses it so distinct counts hash in memory)."""
+    connect_args = {"options": f"-c work_mem={work_mem}"} if work_mem else {}
+    return create_engine(database_url, pool_pre_ping=True, connect_args=connect_args)
 
 
 def apply_ddl(engine: Engine, ddl_dir: Path = DDL_DIR) -> list[str]:

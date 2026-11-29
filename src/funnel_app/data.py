@@ -107,9 +107,10 @@ class DataAccess:
     # ------------------------------------------------------------ admissions funnel
 
     def funnel(self, filters: Filters) -> pd.DataFrame:
-        """Funnel counts by intake and program, by channel, and overall (GROUPING SETS, so
-        distinct people are counted correctly at every level). Definitions match
-        sql/queries/q1_funnel_by_intake_program.sql.
+        """Funnel counts by intake and program, by channel, and overall. Definitions match
+        sql/queries/q1_funnel_by_intake_program.sql: a lead is a person interested in an
+        intake and program, so a person interested in two intakes counts in each and every
+        total is the sum of its rows.
 
         `level` is 'intake_program', 'channel' or 'total'. The date range applies to when each
         step happened: lead created, application submitted.
@@ -118,16 +119,16 @@ class DataAccess:
             "funnel",
             """
             WITH leads AS (
-                SELECT i.intake_code, lp.program_lineage, ch.channel_name,
-                       GROUPING(i.intake_code, lp.program_lineage, ch.channel_name) AS g,
-                       count(DISTINCT lp.person_key) AS leads
-                FROM mart.lead_person lp
+                SELECT i.intake_code, f.program_lineage, ch.channel_name,
+                       GROUPING(i.intake_code, f.program_lineage, ch.channel_name) AS g,
+                       sum(f.leads) AS leads
+                FROM mart.lead_funnel_daily f
                 JOIN dw.dim_intake i USING (intake_key)
                 JOIN dw.dim_channel ch USING (channel_key)
                 WHERE (:all_intakes OR i.intake_code = ANY(:intakes))
-                  AND (:all_programs OR lp.program_lineage = ANY(:programs))
-                  AND lp.first_lead_date BETWEEN :date_from AND :date_to
-                GROUP BY GROUPING SETS ((i.intake_code, lp.program_lineage), (ch.channel_name), ())
+                  AND (:all_programs OR f.program_lineage = ANY(:programs))
+                  AND f.first_lead_date BETWEEN :date_from AND :date_to
+                GROUP BY GROUPING SETS ((i.intake_code, f.program_lineage), (ch.channel_name), ())
             ),
             applications AS (
                 SELECT i.intake_code, a.program_lineage, ch.channel_name,

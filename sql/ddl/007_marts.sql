@@ -109,28 +109,29 @@ WITH DATA;
 
 CREATE UNIQUE INDEX IF NOT EXISTS uq_channel_month ON mart.channel_month (channel_key, month_start);
 
--- ---------------------------------------------------------------- lead_person
--- One row per person per intake, program and channel they came in through, with the date of
--- their first lead there. Counting distinct people from this table gives the funnel's lead
--- numbers for any filter without reading the full lead fact.
+-- ---------------------------------------------------------------- lead_funnel_daily
+-- Leads for the funnel, pre-counted per intake, program, channel and day. A lead is a person
+-- interested in an intake and program (sql/queries/q1), counted on the day of their first lead
+-- for it and under that lead's channel. A person interested in two intakes counts in each, so
+-- every total is a plain sum and the funnel reads a few thousand rows instead of every lead.
 
-CREATE MATERIALIZED VIEW IF NOT EXISTS mart.lead_person AS
-SELECT l.person_key,
-       l.intake_key,
-       p.program_lineage,
-       l.channel_key,
-       min(d.full_date) AS first_lead_date
-FROM dw.fct_lead l
-JOIN dw.dim_program p USING (program_key)
-JOIN dw.dim_date d ON d.date_key = l.created_date_key
-WHERE l.intake_key IS NOT NULL
+CREATE MATERIALIZED VIEW IF NOT EXISTS mart.lead_funnel_daily AS
+WITH first_lead AS (
+    SELECT DISTINCT ON (l.person_key, l.intake_key, p.program_lineage)
+           l.intake_key, p.program_lineage, l.channel_key, d.full_date AS first_lead_date
+    FROM dw.fct_lead l
+    JOIN dw.dim_program p USING (program_key)
+    JOIN dw.dim_date d ON d.date_key = l.created_date_key
+    WHERE l.intake_key IS NOT NULL
+    ORDER BY l.person_key, l.intake_key, p.program_lineage, l.created_date_key, l.lead_id
+)
+SELECT intake_key, program_lineage, channel_key, first_lead_date, count(*) AS leads
+FROM first_lead
 GROUP BY 1, 2, 3, 4
 WITH DATA;
 
-CREATE UNIQUE INDEX IF NOT EXISTS uq_lead_person
-    ON mart.lead_person (person_key, intake_key, program_lineage, channel_key);
-CREATE INDEX IF NOT EXISTS ix_lead_person_intake_program
-    ON mart.lead_person (intake_key, program_lineage);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_lead_funnel_daily
+    ON mart.lead_funnel_daily (intake_key, program_lineage, channel_key, first_lead_date);
 
 -- ---------------------------------------------------------------- channel_month_program
 -- channel_month split by the program a campaign, lead or student belongs to. Used when the

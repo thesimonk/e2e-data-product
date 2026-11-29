@@ -74,7 +74,8 @@ def test_funnel_totals_and_channels(data):
     total = df[df["level"] == "total"].iloc[0]
     channels = df[df["level"] == "channel"].set_index("channel_name")
 
-    assert (total.leads, total.applications, total.admitted, total.paid) == (6, 6, 4, 2)
+    # Ann is interested in two intakes and counts in each: 7 leads, 6 people
+    assert (total.leads, total.applications, total.admitted, total.paid) == (7, 6, 4, 2)
     assert channels.loc["No lead record", "applications"] == 1  # Hope: unknown lead id
     assert channels.loc["Facebook", "paid"] == 1  # Ann
 

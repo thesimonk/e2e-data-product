@@ -41,7 +41,7 @@ def create_app(settings: Settings | None = None, engine: Engine | None = None) -
             "CACHE_DEFAULT_TIMEOUT": settings.cache_timeout_seconds,
         },
     )
-    data = DataAccess(engine or make_engine(settings.database_url), cache)
+    data = DataAccess(engine or make_engine(settings.database_url, work_mem="64MB"), cache)
 
     app = dash.Dash(
         __name__,

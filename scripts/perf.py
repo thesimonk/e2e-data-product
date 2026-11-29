@@ -3,6 +3,7 @@
     python scripts/perf.py generate --copies 49     # 1,000,000 leads
     python scripts/perf.py benchmark                # time every query in sql/queries
     python scripts/perf.py explain q2_cost_per_lead_and_enrolled.sql --out docs/perf/x.txt
+    python scripts/perf.py dashboard                # render time of every dashboard view
 
 Connection settings come from the environment (.env), like the pipeline. To protect real data,
 the database name must end in "perf". Run one normal pipeline run in it first.
@@ -82,6 +83,58 @@ def explain(query: str, out: Path | None) -> None:
     print(plan)
 
 
+DASHBOARD_FILTERS = {
+    "no filters": {},
+    "one intake + program": {"filter-intake": ["2026-05"], "filter-program": ["data-science"]},
+    "date range": {"start": "2026-03-01", "end": "2026-06-30"},
+}
+
+
+def dashboard() -> None:
+    """Render every view through the real app with an empty cache and time it."""
+    from pydantic import SecretStr
+
+    from funnel_app.app import create_app
+
+    engine_for_perf().dispose()  # only checks the database name
+    settings = Settings(
+        flask_secret_key=SecretStr("perf"),
+        app_users=SecretStr("perf:admin:perf"),
+        cache_timeout_seconds=1,
+    )
+    print("| view | filters | first render ms |\n| --- | --- | ---: |")
+    for label, chosen in DASHBOARD_FILTERS.items():
+        # new app = empty cache; it builds its own engine exactly as in production
+        client = create_app(settings).test_client()
+        client.post("/login", data={"username": "perf", "password": "perf"})
+        for tab in ("funnel", "marketing", "revenue", "timing", "quality"):
+            payload = {
+                "output": "view.children",
+                "outputs": {"id": "view", "property": "children"},
+                "inputs": [
+                    {"id": "tabs", "property": "value", "value": tab},
+                    {
+                        "id": "filter-intake",
+                        "property": "value",
+                        "value": chosen.get("filter-intake"),
+                    },
+                    {
+                        "id": "filter-program",
+                        "property": "value",
+                        "value": chosen.get("filter-program"),
+                    },
+                    {"id": "filter-dates", "property": "start_date", "value": chosen.get("start")},
+                    {"id": "filter-dates", "property": "end_date", "value": chosen.get("end")},
+                ],
+                "changedPropIds": ["tabs.value"],
+            }
+            started = time.perf_counter()
+            response = client.post("/_dash-update-component", json=payload)
+            elapsed = (time.perf_counter() - started) * 1000
+            assert response.status_code == 200, response.data[:200]
+            print(f"| {tab} | {label} | {elapsed:,.0f} |")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     commands = parser.add_subparsers(dest="command", required=True)
@@ -92,11 +145,14 @@ def main() -> None:
     exp = commands.add_parser("explain")
     exp.add_argument("query")
     exp.add_argument("--out", type=Path)
+    commands.add_parser("dashboard")
     args = parser.parse_args()
     if args.command == "generate":
         generate(args.copies)
     elif args.command == "benchmark":
         benchmark(args.runs)
+    elif args.command == "dashboard":
+        dashboard()
     else:
         explain(args.query, args.out)
 

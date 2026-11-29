@@ -106,6 +106,35 @@ also tried. The planner used it (index-only scan, no sort for the window), but t
 change (1.35 to 1.43 s), because the remaining cost is the final sort by email for output. It
 was not added: on the largest table it would slow every load and use space for no gain.
 
+## Dashboard views at 1M rows
+
+Every view must render in under 2 seconds. Measured with `python scripts/perf.py dashboard`,
+which renders each view through the real app with an empty cache (the first, slowest load):
+
+| View | No filters | One intake and program | Date range (4 months) |
+| --- | ---: | ---: | ---: |
+| Admissions funnel | 364 ms | 130 ms | 159 ms |
+| Marketing efficiency | 86 ms | 73 ms | 84 ms |
+| Revenue | 134 ms | 71 ms | 145 ms |
+| Time to convert | 696 ms | 97 ms | 271 ms |
+| Data quality | 19 ms | 11 ms | 11 ms |
+
+Later loads with the same filters come from the cache (milliseconds) until the next pipeline
+run, whose id is part of every cache key.
+
+What it took:
+- **All views read marts, not facts.** `mart.payment_daily` and `mart.channel_month_program`
+  join the views listed above; together they are under 1 MB.
+- **The funnel's lead counts are pre-aggregated.** The first version counted distinct people
+  live from a 920k-row person table: 3.1 s unfiltered. Raising `work_mem` and hashing instead
+  of sorting only reached about 1.8 s. The fix was the definition: a lead is a person interested
+  in an intake and program (as in Q1), so totals are sums of rows. That made
+  `mart.lead_funnel_daily` possible (9,259 rows at 1M leads) and the funnel takes 364 ms. On
+  the real data, 903 people are interested in two intakes, so the total is 19,311 leads against
+  18,400 distinct people; the user guide says so.
+- **Dashboard connections get `work_mem=64MB`** (connection option, not a server setting), so
+  the percentiles in the time-to-convert view sort in memory.
+
 ## Reproducing
 
 ```bash
@@ -117,6 +146,7 @@ funnel-etl init-db && funnel-etl run         # load the delivered data
 python scripts/perf.py generate --copies 49  # 1,000,000 leads, about 7 minutes
 python scripts/perf.py benchmark             # median timings of every query
 python scripts/perf.py explain q2_cost_per_lead_and_enrolled.sql --out docs/perf/q2_before.txt
+python scripts/perf.py dashboard             # first render time of every view
 ```
 
 `scripts/perf.py` refuses to run unless the database name ends in `perf`, so it cannot touch a

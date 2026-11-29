@@ -96,9 +96,10 @@ def render(data: DataAccess, filters: Filters) -> html.Div:
         "By intake and program", rows[[c for c, _ in columns]].to_dict("records"), columns
     )
     note = html.P(
-        "Leads are people with a lead for the intake (first intake starting at least 14 days "
-        "after the lead was created). Paying students have paid more than they were refunded. "
-        "The date range filters when the lead or application happened.",
+        "Leads are people interested in an intake and program (their lead was created at "
+        "least 14 days before the intake starts). Someone interested in two intakes is counted "
+        "in each, so totals are the sum of the rows. Paying students have paid more than they "
+        "were refunded. The date range filters when the lead or application happened.",
         className="note",
     )
     return html.Div([tiles, funnel_chart, channel_chart, by_intake, note])
