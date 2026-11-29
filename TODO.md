@@ -55,7 +55,7 @@ Legend: `[ ]` open, `[x]` done.
 
 ## Phase 3: ETL package (Task 2.1)
 
-- [ ] 3.1 Package `src/funnel_etl/` with `config`, `extract`, `transform`, `load`, `quality`, `alerts`, `log`, `settings`, `cli`
+- [x] 3.1 Package `src/funnel_etl/` with `config`, `extract`, `transform`, `load`, `quality`, `alerts`, `log`, `settings`, `cli`
 - [x] 3.2 Config outside code: `config/pipeline.yaml` (sources, FX, thresholds) + env vars via `settings.py`; no hard-coded paths/credentials
 - [x] 3.3 Structured JSON logging: `run_id`, step, source, rows in/out/rejected
 - [x] 3.4 Extract: land CSVs as text into `raw.*` with `run_id`, `source_file`, `file_sha256`, `row_number`, `loaded_at` (append-only)
@@ -188,6 +188,6 @@ Legend: `[ ]` open, `[x]` done.
 
 ## Phase 14: Submission
 
-- [ ] 14.1 Final check against the PDF's submission list (every bullet ticked)
+- [x] 14.1 Final check against the PDF's submission list (every bullet ticked)
 - [ ] 14.2 Grant reviewers read access (repo is currently **private**)
 - [ ] 14.3 Demo prep: walk one stakeholder question from source data to chart

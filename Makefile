@@ -3,7 +3,7 @@ VENV   := .venv
 BIN    := $(VENV)/bin
 
 .DEFAULT_GOAL := help
-.PHONY: help setup up down logs lint format test test-db test-db-down init-db pipeline profile perf clean
+.PHONY: help setup up down logs lint format test test-all test-db test-db-down init-db pipeline profile perf clean
 
 help: ## Show available commands
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-10s %s\n", $$1, $$2}'
@@ -36,9 +36,12 @@ format: ## Auto-fix lint issues and format code
 test: ## Run the test suite
 	$(BIN)/pytest
 
-test-db: ## Start a throwaway PostgreSQL for integration tests (port 55432)
-	docker run -d --rm --name funnel-test-db -e POSTGRES_PASSWORD=test -p 55432:5432 postgres:16-alpine
+test-db: ## Start a throwaway PostgreSQL for integration tests (port 55432); safe to repeat
+	@docker inspect funnel-test-db >/dev/null 2>&1 || \
+		docker run -d --rm --name funnel-test-db -e POSTGRES_PASSWORD=test -p 55432:5432 postgres:16-alpine
 	@until docker exec funnel-test-db pg_isready -U postgres -q; do sleep 1; done
+
+test-all: test-db test ## Start the test database if needed, then run every test
 
 test-db-down: ## Stop the integration-test PostgreSQL
 	docker stop funnel-test-db

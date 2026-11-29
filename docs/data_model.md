@@ -8,7 +8,8 @@
 | `staging` | Typed, cleaned rows, one table per source | Rebuilt from `raw` on each run. |
 | `dw` | Star schema: `dim_*` and `fct_*` tables | Merged (upsert) from `staging`. Read by queries and the dashboard. |
 | `ops` | `pipeline_run`, `dq_result`, `rejects` | Written by the pipeline. `rejects` holds every row that failed a rule, with a reason code. |
-| `mart` | Materialised views: `application_outcome`, `channel_month` | Refreshed at the end of every successful run. Pre-aggregated for the dashboard (see `docs/performance.md`). |
+| `analyst` | Pseudonymised views: `leads`, `applications`, `payments` (finance only) | No names, emails or phones; granted to the analyst roles in `sql/ddl/008_access.sql`. |
+| `mart` | Materialised views: `application_outcome`, `channel_month`, `channel_month_program`, `lead_funnel_daily`, `payment_daily` | Refreshed at the end of every successful run. Pre-aggregated for the dashboard (see `docs/performance.md`). |
 
 Keeping `raw` untouched means a cleaning rule can be fixed and the warehouse rebuilt without
 asking for the files again, and any number on the dashboard can be traced to a file and row.
@@ -198,6 +199,7 @@ columns, so the definition exists in exactly one place.
 | `email` | text | Normalised email; unique when present |
 | `phone` | text | E.164 phone, e.g. `+254712345678` |
 | `full_name` | text | Name as title case. Personal data |
+| `person_token` | text | Keyed pseudonym (HMAC-SHA256) that analysts see instead of contact details; see `docs/governance.md` |
 
 ### dw.dim_program
 

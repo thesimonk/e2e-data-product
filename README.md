@@ -56,12 +56,14 @@ package with its development tools. `make help` lists every command.
 
 ## Testing
 
+One command runs everything (after `make setup`; needs Docker for the test database):
+
 ```bash
-make test-db       # start a throwaway PostgreSQL on port 55432 (needs Docker)
-make test          # all tests; database tests are skipped if no database is running
-make test-db-down  # stop it
-make lint          # ruff lint and format checks
+make test-all      # starts a throwaway PostgreSQL on port 55432 if needed, then runs all tests
 ```
+
+Other commands: `make test` (database tests are skipped if no database is running),
+`make test-db-down` (stop the test database), `make lint` (ruff lint and format checks).
 
 Integration tests create their own temporary database and drop it afterwards. Point them at a
 different server with `TEST_DATABASE_URL`.
