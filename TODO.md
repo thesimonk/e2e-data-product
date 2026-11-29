@@ -164,7 +164,7 @@ Legend: `[ ]` open, `[x]` done.
 - [x] 11.4 Config via env vars only; `.env.example`; verify no secrets in Git
 - [x] 11.5 GitHub Actions: ruff lint, pytest (Postgres service), Docker build: every push
 - [x] 11.6 README **Release and rollback** section (dev -> staging -> prod, image tags, migrations, rollback)
-- [ ] 11.7 Clean-machine verification: fresh clone -> README steps -> working dashboard
+- [x] 11.7 Clean-machine verification: fresh clone -> README steps -> working dashboard
 
 ## Phase 12: Governance & cloud (Tasks 4.2, 4.3)
 
@@ -181,10 +181,10 @@ Legend: `[ ]` open, `[x]` done.
 - [x] 13.1 Run full pipeline; extract 2-3 real findings and caution numbers from the data
 - [x] 13.2 `docs/exec_summary.md` (half page, plain language, for Director of Admissions)
 - [x] 13.3 `docs/requirements_conflict.md` (150-250 words)
-- [ ] 13.4 README: clean-machine setup & run, architecture diagram/data flow, design decisions + rejected alternatives
-- [ ] 13.5 README: known limitations + next steps in priority order
-- [ ] 13.6 README: AI-use note (how AI tools were used and how output was checked)
-- [ ] 13.7 Word-count checks on all length-limited docs
+- [x] 13.4 README: clean-machine setup & run, architecture diagram/data flow, design decisions + rejected alternatives
+- [x] 13.5 README: known limitations + next steps in priority order
+- [x] 13.6 README: AI-use note (how AI tools were used and how output was checked)
+- [x] 13.7 Word-count checks on all length-limited docs
 
 ## Phase 14: Submission
 

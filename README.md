@@ -15,21 +15,44 @@ The dashboard answers four questions:
 
 All data in `data/raw/` is synthetic. See [`data/raw/README_data.md`](data/raw/README_data.md).
 
-> Status: in progress. The build plan is tracked in [`TODO.md`](TODO.md).
+**Documents:** [data model](docs/data_model.md), [decisions](docs/decisions.md),
+[performance](docs/performance.md), [user guide](docs/user_guide.md),
+[governance](docs/governance.md), [cloud design](docs/cloud_design.md),
+[executive summary](docs/exec_summary.md), [requirements conflict](docs/requirements_conflict.md),
+[data profile](docs/data_profile.md).
 
 ## Setup and run
 
-Requirements: Python 3.12+, GNU Make, Docker with the Compose plugin.
+**Needs:** Docker with the Compose plugin and Git. Nothing else on the machine: the database,
+pipeline, scheduler and dashboard all run in containers.
 
 ```bash
 git clone https://github.com/thesimonk/e2e-data-product.git
 cd e2e-data-product
-cp .env.example .env      # then edit the values
-make setup                # create .venv and install the package with dev tools
-make test                 # run the test suite
+cp .env.example .env          # works as is for a local demo; change the passwords for real use
+docker compose up --build -d  # or: make up
 ```
 
-Run `make help` to list every command. Starting the full stack with Docker Compose is added in TODO 11.2.
+The first start builds the image (a few minutes), creates the tables, loads `data/raw/` and
+starts the dashboard at **http://localhost:8050**. Sign in with a user from `APP_USERS` in `.env`:
+
+| Username | Password | Sees |
+| --- | --- | --- |
+| `director` | `change-me` | Funnel, marketing, time to convert, data quality |
+| `finance` | `change-me` | Everything, including Revenue |
+
+`docker compose ps` should show `migrate` and `pipeline` exited with code 0 and `db`, `web` and
+`scheduler` running. The banner on the dashboard says when the data was loaded. Stop with
+`docker compose down` (add `-v` to delete the database too).
+
+**Run the pipeline again** (for example after replacing files in `data/raw/`):
+
+```bash
+docker compose run --rm pipeline
+```
+
+**Develop without Docker** (Python 3.12+, GNU Make): `make setup` creates `.venv` and installs the
+package with its development tools. `make help` lists every command.
 
 ## Testing
 
@@ -45,12 +68,76 @@ different server with `TEST_DATABASE_URL`.
 
 ## Architecture
 
-_To be written (TODO 13.4)._
+```mermaid
+flowchart LR
+    subgraph sources[Source extracts]
+        L[leads.csv]
+        A[applications.csv]
+        P[payments.csv]
+        C[campaigns.csv]
+        R[program_fees.csv / intakes.csv]
+    end
+    subgraph pipeline[Pipeline: funnel_etl, one transaction per run]
+        E[Extract] --> T[Transform and clean]
+        T --> I[Identity resolution]
+        I --> LD[Load: upsert]
+        LD --> Q{Data-quality checks}
+        Q -- pass --> M[Refresh marts]
+    end
+    subgraph db[PostgreSQL]
+        RAW[(raw: as delivered)]
+        STG[(staging: typed, clean)]
+        DW[(dw: star schema)]
+        MART[(mart: pre-aggregated)]
+        OPS[(ops: runs, checks, rejects)]
+        AN[(analyst: pseudonymised views)]
+    end
+    sources --> E
+    E --> RAW
+    T --> STG
+    T -- bad rows --> OPS
+    LD --> DW
+    M --> MART
+    Q -- fail: roll back, alert --> OPS
+    DW --> AN
+    MART --> WEB[Dashboard: Flask + Dash]
+    OPS --> WEB
+    S[Prefect: Mondays 06:00] --> pipeline
+```
+
+1. **Extract** lands each CSV in `raw.*` exactly as delivered, with file hash, row number and
+   run id. Loading the same file twice adds nothing.
+2. **Transform** reads the newest delivered version of every row, applies the
+   [cleaning rules](#data-cleaning-rules) and writes `staging.*`. Rows that cannot be repaired go
+   to `ops.rejects` with a reason code.
+3. **Identity resolution** links leads, applications and payments to one person: email first,
+   phone as a fallback. Each person gets a keyed pseudonymous token.
+4. **Load** upserts the star schema in `dw` (4 facts, 6 dimensions; see the
+   [data model](docs/data_model.md)), changing only rows whose values changed.
+5. **Checks** (about 50) run before commit. A critical failure rolls the whole run back and sends
+   an alert, so the dashboard keeps the last good load. On success the marts are refreshed.
+6. **Dashboard** reads the marts through one data-access module, with caching and roles.
+
+The run is all-or-nothing and safe to repeat, and every number can be traced back to its source
+file and row.
 
 ## Design decisions
 
-See [`docs/decisions.md`](docs/decisions.md) for each choice, the reasoning and the alternatives
-rejected. A summary will be added here (TODO 13.4).
+Full reasoning and rejected alternatives are in [`docs/decisions.md`](docs/decisions.md).
+
+| Decision | Chosen | Rejected, and why |
+| --- | --- | --- |
+| Warehouse | PostgreSQL star schema | DuckDB: no roles, row security or server for a shared dashboard |
+| Transform language | Python (pandas) with SQL for loads | dbt: a second tool for a small model; the SQL is kept dbt-like |
+| Program rename | Type 2 dimension: each record keeps the name in use when it happened | Overwriting the name: fees follow the name, so history would be priced wrong |
+| Impossible dates | Blank the date, keep the row, flag the reason | Quarantining: would drop real students and KES 1.86M of payments |
+| Money | KES at one documented rate (129 per USD), stored on every row | Daily rates: need data from outside the project and make figures move |
+| Lead counts | Per intake and program, so totals add up | Distinct people: totals would not match the rows and cost 3 s per load |
+| Expected fees | Price for the program name applied under | Price at intake start: invented KES 1.19M of debt for March 2026 |
+| Data quality | In-house SQL checks; critical failures roll back the load | Great Expectations: heavy for about 50 checks |
+| Scheduling | Prefect, retrying only transient failures | Airflow: too heavy for one weekly job; cron: no retries or run history |
+| Speed at 1M rows | Materialised views refreshed with each load | Indexes alone: about 20% faster, not enough |
+| Privacy | Keyed HMAC tokens computed outside the database | Plain hashing: reversible by hashing a list of known emails |
 
 ## Data cleaning rules
 
@@ -198,11 +285,47 @@ additive gets its own numbered file and a backup (`pg_dump`) is taken just befor
 
 ## Known limitations and next steps
 
-_To be written (TODO 13.5)._
+In priority order:
+
+1. **Database migrations.** DDL files are idempotent (`CREATE ... IF NOT EXISTS`), which handles
+   new tables but not changed columns. Next: a migration tool (Alembic or numbered SQL files with a
+   version table) before the first production schema change.
+2. **Dashboard database login per role.** Finance data is restricted in the app and in the
+   database roles, but the dashboard itself uses one login. Next: connect with a non-finance
+   login for non-finance users, so the database enforces the rule too.
+3. **Erasure requests.** The process is designed ([governance](docs/governance.md#5-erasure-request-please-delete-everything-you-hold-about-me))
+   but not automated. Next: a suppression list checked by the transform and a script that
+   carries out and records a request.
+4. **Reconciliation with Finance.** Revenue is checked internally, not against the ledger.
+   Next: a monthly check comparing net revenue per intake with Finance's figures.
+5. **Unmatched payments** (180, about KES 11.7M) are quarantined. Next: a small review screen so
+   Finance can link them to a student, then reload.
+6. **Exchange rates.** One static USD rate. Next: monthly rates from Finance (the rate table
+   already supports them).
+7. **Volume tests in CI.** The 1M-row performance run is manual. Next: run it weekly and fail if
+   any view takes more than 2 seconds.
+8. **Retention.** The proposed retention periods are not enforced yet. Next: a scheduled job.
 
 ## Use of AI tools
 
-_To be written (TODO 13.6)._
+I used an AI coding assistant (Claude) throughout: to draft code, SQL, tests and documents, and
+to talk through design options. I decided the approach and every data-handling rule, reviewed each
+change before it was committed, and can explain every line.
+
+How the output was checked:
+
+- **Against the data, not just the tests.** Every rule was run over all real rows and compared
+  with the profile counts. This caught real problems: plus-tagged emails splitting people, the
+  fee that follows the application date, and USD rounding showing up as fake debt.
+- **Tests with hand-computed answers.** A small fixture where every expected number was worked
+  out by hand; the queries and dashboard must match it, and the dashboard must match the
+  reference SQL.
+- **Running it for real.** The full stack was started from a clean clone with Docker, and the
+  1M-row performance figures were measured, not estimated. Two bugs were found this way that the
+  tests had missed: a wrong scheduler call, and a failure message that did not say why.
+- **Judgment calls stayed with me.** Where the data allowed more than one reasonable answer
+  (future-dated applications, how to count leads), the options and their effect on the numbers
+  were laid out and I chose.
 
 ## Repository layout
 
