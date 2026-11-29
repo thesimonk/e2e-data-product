@@ -4,12 +4,12 @@ A running log of the main technical choices, why they were made, and what was re
 
 ## D1. Core stack
 
-**Choice:** PostgreSQL 16, Python 3.12, pandas, SQLAlchemy with psycopg, pandera, Flask with Plotly Dash, pytest, ruff.
+**Choice:** PostgreSQL 16, Python 3.12, pandas, SQLAlchemy with psycopg, Flask with Plotly Dash, pytest, ruff.
 
 **Why:**
 - PostgreSQL supports everything the warehouse needs in one engine: foreign keys, check constraints, `EXPLAIN ANALYZE`, materialised views, partitioning, roles and row-level security.
 - pandas is enough for a few tens of thousands of source rows and keeps the cleaning rules easy to unit test.
-- pandera validates dataframes in plain Python, so data-quality checks live next to the code they protect.
+- Data-quality checks are plain SQL run by a small in-house runner (see D6), so no extra validation library is needed.
 - Flask hosts Dash, which leaves room for authentication and other routes outside the dashboard.
 
 **Rejected:**
