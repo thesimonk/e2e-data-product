@@ -162,7 +162,7 @@ Legend: `[ ]` open, `[x]` done.
 - [x] 11.2 `docker-compose.yml`: db + pipeline + web, healthchecks, one command (`docker compose up`)
 - [x] 11.3 DB bootstrap (DDL, roles, grants) on first start
 - [ ] 11.4 Config via env vars only; `.env.example`; verify no secrets in Git
-- [ ] 11.5 GitHub Actions: ruff lint, pytest (Postgres service), Docker build: every push
+- [x] 11.5 GitHub Actions: ruff lint, pytest (Postgres service), Docker build: every push
 - [ ] 11.6 README **Release and rollback** section (dev -> staging -> prod, image tags, migrations, rollback)
 - [ ] 11.7 Clean-machine verification: fresh clone -> README steps -> working dashboard
 
