@@ -15,6 +15,7 @@ import argparse
 
 from prefect import flow, task
 from prefect.client.schemas.objects import TaskRun
+from prefect.schedules import Cron
 from prefect.states import State
 
 from funnel_etl.alerts import Alerter
@@ -26,6 +27,7 @@ from funnel_etl.settings import Settings
 
 SCHEDULE = "0 6 * * 1"  # Mondays 06:00, before the weekly leadership review
 TIMEZONE = "Africa/Nairobi"
+WEEKLY = Cron(SCHEDULE, timezone=TIMEZONE)
 RETRY_DELAYS_SECONDS = [120, 600]
 NOT_RETRYABLE = (DataQualityError, SourceSchemaError)
 
@@ -75,7 +77,7 @@ def main() -> None:
     if args.now:
         admissions_pipeline(trigger="manual")
     else:
-        admissions_pipeline.serve(name="weekly", cron=SCHEDULE, timezone=TIMEZONE)
+        admissions_pipeline.serve(name="weekly", schedule=WEEKLY)
 
 
 if __name__ == "__main__":

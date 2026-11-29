@@ -1,0 +1,72 @@
+# Whole stack with one command:  docker compose up --build
+# Dashboard: http://localhost:8050 (users from APP_USERS in .env)
+
+x-app: &app
+  build: .
+  image: e2e-data-product:local
+  env_file: .env
+  environment:
+    POSTGRES_HOST: db
+    POSTGRES_PORT: "5432"
+  volumes:
+    - ./data/raw:/app/data/raw:ro
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # Create or update the warehouse tables, then exit. Everything else waits for it.
+  migrate:
+    <<: *app
+    command: ["funnel-etl", "init-db"]
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  # First load of the files in ./data/raw, then exit.
+  pipeline:
+    <<: *app
+    command: ["funnel-etl", "run", "--trigger", "manual"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: "no"
+
+  # Weekly scheduled runs (Mondays 06:00 Nairobi time) with retries.
+  scheduler:
+    <<: *app
+    command: ["python", "-m", "funnel_etl.flow"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  # Dashboard. Starts without waiting for the first load; the banner says when data lands.
+  web:
+    <<: *app
+    ports:
+      - "8050:8050"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8050/healthz')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  pgdata:

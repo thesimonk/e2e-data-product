@@ -60,7 +60,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "init-db":
             engine = make_engine(settings.database_url)
             try:
-                log_event("database initialised", files=apply_ddl(engine))
+                log_event("database initialised", files=apply_ddl(engine, settings.ddl_dir))
             finally:
                 engine.dispose()
         elif args.command == "run":

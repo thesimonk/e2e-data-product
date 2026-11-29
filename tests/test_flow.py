@@ -77,5 +77,17 @@ def test_data_problems_are_not_retried(monkeypatch, no_wait, alerts, error):
 
 
 def test_schedule_is_monday_morning_nairobi_time():
-    assert flow_module.SCHEDULE == "0 6 * * 1"
-    assert flow_module.TIMEZONE == "Africa/Nairobi"
+    assert flow_module.WEEKLY.cron == "0 6 * * 1"
+    assert flow_module.WEEKLY.timezone == "Africa/Nairobi"
+
+
+def test_main_serves_the_weekly_schedule(monkeypatch):
+    served = {}
+    monkeypatch.setattr(
+        type(flow_module.admissions_pipeline), "serve", lambda self, **kw: served.update(kw)
+    )
+    monkeypatch.setattr("sys.argv", ["flow"])
+
+    flow_module.main()  # the real call path used by the scheduler container
+
+    assert served == {"name": "weekly", "schedule": flow_module.WEEKLY}

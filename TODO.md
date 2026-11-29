@@ -158,9 +158,9 @@ Legend: `[ ]` open, `[x]` done.
 
 ## Phase 11: Deployment (Task 4.1)
 
-- [ ] 11.1 `Dockerfile` (slim, non-root, pinned deps)
-- [ ] 11.2 `docker-compose.yml`: db + pipeline + web, healthchecks, one command (`docker compose up`)
-- [ ] 11.3 DB bootstrap (DDL, roles, grants) on first start
+- [x] 11.1 `Dockerfile` (slim, non-root, pinned deps)
+- [x] 11.2 `docker-compose.yml`: db + pipeline + web, healthchecks, one command (`docker compose up`)
+- [x] 11.3 DB bootstrap (DDL, roles, grants) on first start
 - [ ] 11.4 Config via env vars only; `.env.example`; verify no secrets in Git
 - [ ] 11.5 GitHub Actions: ruff lint, pytest (Postgres service), Docker build: every push
 - [ ] 11.6 README **Release and rollback** section (dev -> staging -> prod, image tags, migrations, rollback)

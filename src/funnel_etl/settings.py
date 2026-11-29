@@ -23,6 +23,7 @@ class Settings(BaseSettings):
 
     data_dir: Path = Path("data/raw")
     pipeline_config: Path = Path("config/pipeline.yaml")
+    ddl_dir: Path = Path("sql/ddl")
     as_of_date: date | None = None
     log_level: str = "INFO"
 
