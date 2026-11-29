@@ -168,13 +168,13 @@ Legend: `[ ]` open, `[x]` done.
 
 ## Phase 12: Governance & cloud (Tasks 4.2, 4.3)
 
-- [ ] 12.1 `docs/governance.md` Q1: Kenya Data Protection Act 2019 / ODPC principles -> minimisation, purpose limitation, retention, access control
-- [ ] 12.2 Q2: keyed pseudonymisation (HMAC-SHA256 with secret key): trade-off on dedup, re-identification path with access log, SQL view example
+- [x] 12.1 `docs/governance.md` Q1: Kenya Data Protection Act 2019 / ODPC principles -> minimisation, purpose limitation, retention, access control
+- [x] 12.2 Q2: keyed pseudonymisation (HMAC-SHA256 with secret key): trade-off on dedup, re-identification path with access log, SQL view example
 - [x] 12.3 Implement the pseudonymised analyst view + roles in DDL (concrete example backing Q2/Q3)
-- [ ] 12.4 Q3: who sees finance data; DB grants/row-level security + app RBAC
-- [ ] 12.5 Q4: DQ incident already on leadership dashboards: detect, first three actions, prevent recurrence
-- [ ] 12.6 Q5: erasure request (~200 words): search, delete/anonymise/keep, block reload, proof of completion
-- [ ] 12.7 `docs/cloud_design.md` (< 300 words): GCP services, rough monthly cost, what not to move yet
+- [x] 12.4 Q3: who sees finance data; DB grants/row-level security + app RBAC
+- [x] 12.5 Q4: DQ incident already on leadership dashboards: detect, first three actions, prevent recurrence
+- [x] 12.6 Q5: erasure request (~200 words): search, delete/anonymise/keep, block reload, proof of completion
+- [x] 12.7 `docs/cloud_design.md` (< 300 words): GCP services, rough monthly cost, what not to move yet
 
 ## Phase 13: Stakeholder communication & README (Part 5)
 
