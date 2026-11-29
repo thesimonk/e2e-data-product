@@ -164,3 +164,51 @@ class DataAccess:
             """,
             filters,
         )
+
+    # ------------------------------------------------------------ marketing efficiency
+
+    def marketing(self, filters: Filters) -> pd.DataFrame:
+        """Spend, leads and enrolled students per paid channel and month, with 3-month rolling
+        cost per lead and per enrolled student. Definitions match
+        sql/queries/q2_cost_per_lead_and_enrolled.sql.
+
+        Without a program filter this reads mart.channel_month (exact distinct people per
+        channel and month). With one, it reads mart.channel_month_program for those programs;
+        brand-awareness spend has no program and is left out. The rolling figures are worked out
+        over all months first, then the date range is applied, so the first month shown still
+        includes the two before it. The intake filter does not apply: spend is by month.
+        """
+        return self._cached(
+            "marketing",
+            """
+            WITH monthly AS (
+                SELECT channel_name, month_start, spend_kes, leads, enrolled
+                FROM mart.channel_month
+                WHERE :all_programs
+                UNION ALL
+                SELECT channel_name, month_start, sum(spend_kes), sum(leads), sum(enrolled)
+                FROM mart.channel_month_program
+                WHERE NOT :all_programs AND program_lineage = ANY(:programs)
+                GROUP BY 1, 2
+            ),
+            rolling AS (
+                SELECT *,
+                       sum(spend_kes) OVER w AS spend_3m,
+                       sum(leads) OVER w AS leads_3m,
+                       sum(enrolled) OVER w AS enrolled_3m
+                FROM monthly
+                WINDOW w AS (PARTITION BY channel_name ORDER BY month_start
+                             ROWS BETWEEN 2 PRECEDING AND CURRENT ROW)
+            )
+            SELECT channel_name, month_start, spend_kes, leads, enrolled,
+                   spend_kes / nullif(leads, 0) AS cost_per_lead_kes,
+                   spend_kes / nullif(enrolled, 0) AS cost_per_enrolled_kes,
+                   spend_3m / nullif(leads_3m, 0) AS rolling_3m_cost_per_lead_kes,
+                   spend_3m / nullif(enrolled_3m, 0) AS rolling_3m_cost_per_enrolled_kes
+            FROM rolling
+            WHERE month_start BETWEEN date_trunc('month', CAST(:date_from AS date))
+                                  AND :date_to
+            ORDER BY channel_name, month_start
+            """,
+            filters,
+        )

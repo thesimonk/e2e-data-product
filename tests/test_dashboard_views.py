@@ -6,6 +6,7 @@ import shutil
 from datetime import date
 from pathlib import Path
 
+import pandas as pd
 import pytest
 from flask_caching import Cache
 from pydantic import SecretStr
@@ -129,3 +130,47 @@ def test_revenue_tab_refused_for_admissions_role(loaded):
     body = render_tab(client_for(loaded, "director", "pw-a"), "revenue")
 
     assert "You do not have access to this view" in body
+
+
+def test_marketing_matches_reference_query(data, loaded):
+    df = data.marketing(Filters())
+    q2 = reference(loaded, "q2_cost_per_lead_and_enrolled.sql")
+
+    assert len(df) == len(q2)
+    for row, ref in zip(df.itertuples(), q2, strict=True):
+        assert (row.channel_name, row.month_start) == (ref["channel_name"], ref["month_start"])
+        assert (row.spend_kes, row.leads, row.enrolled) == (
+            ref["spend_kes"],
+            ref["leads"],
+            ref["enrolled"],
+        )
+        for mine, theirs in [
+            (row.cost_per_lead_kes, ref["cost_per_lead_kes"]),
+            (row.rolling_3m_cost_per_enrolled_kes, ref["rolling_3m_cost_per_enrolled_kes"]),
+        ]:
+            assert (pd.isna(mine) and theirs is None) or round(mine, 2) == theirs
+
+
+def test_marketing_program_filter_drops_brand_spend(data):
+    ds = data.marketing(Filters(programs=("data-science",)))
+    facebook = ds[ds["channel_name"] == "Facebook"].set_index("month_start")
+
+    # all Facebook spend in the fixture is the Data Science campaign, so nothing changes there
+    assert facebook["spend_kes"].sum() == 50500 + 52245
+    cyber = data.marketing(Filters(programs=("cybersecurity",)))
+    assert cyber["spend_kes"].sum() == 0  # no Cybersecurity campaign spend in the fixture
+
+
+def test_marketing_date_range_keeps_earlier_months_in_rolling_figure(data):
+    jan = data.marketing(Filters(date_from=date(2026, 1, 1), date_to=date(2026, 1, 31)))
+    facebook = jan[jan["channel_name"] == "Facebook"].iloc[0]
+
+    assert str(facebook["month_start"])[:7] == "2026-01"
+    assert round(facebook["rolling_3m_cost_per_lead_kes"], 2) == 51372.50  # Dec + Jan spend / 2
+
+
+def test_marketing_tab_renders(loaded):
+    body = render_tab(client_for(loaded, "director", "pw-a"), "marketing")
+
+    assert "Cost per lead by channel (3-month rolling)" in body
+    assert "The intake filter does not apply here" in body

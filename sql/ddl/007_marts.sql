@@ -124,3 +124,65 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_lead_person
     ON mart.lead_person (person_key, intake_key, program_lineage, channel_key);
 CREATE INDEX IF NOT EXISTS ix_lead_person_intake_program
     ON mart.lead_person (intake_key, program_lineage);
+
+-- ---------------------------------------------------------------- channel_month_program
+-- channel_month split by the program a campaign, lead or student belongs to. Used when the
+-- dashboard filters by program. Brand-awareness spend has no program (program_lineage NULL), so
+-- it only appears in the unfiltered totals in channel_month.
+
+CREATE MATERIALIZED VIEW IF NOT EXISTS mart.channel_month_program AS
+WITH months AS (
+    SELECT DISTINCT month_start FROM dw.dim_date
+    WHERE month_start BETWEEN (SELECT min(to_date(month_date_key::text, 'YYYYMMDD'))
+                               FROM dw.fct_campaign_spend)
+                          AND (SELECT max(to_date(month_date_key::text, 'YYYYMMDD'))
+                               FROM dw.fct_campaign_spend)
+),
+programs AS (
+    SELECT DISTINCT program_lineage FROM dw.dim_program
+),
+spend AS (
+    SELECT c.channel_key, c.program_lineage,
+           to_date(s.month_date_key::text, 'YYYYMMDD') AS month_start,
+           sum(s.spend_kes) AS spend_kes
+    FROM dw.fct_campaign_spend s
+    JOIN dw.dim_campaign c USING (campaign_key)
+    WHERE c.program_lineage IS NOT NULL
+    GROUP BY 1, 2, 3
+),
+leads AS (
+    SELECT l.channel_key, p.program_lineage, d.month_start,
+           count(DISTINCT l.person_key) AS leads
+    FROM dw.fct_lead l
+    JOIN dw.dim_program p USING (program_key)
+    JOIN dw.dim_date d ON d.date_key = l.created_date_key
+    GROUP BY 1, 2, 3
+),
+enrolled AS (
+    SELECT channel_key, program_lineage,
+           date_trunc('month', first_payment_date)::date AS month_start, count(*) AS enrolled
+    FROM mart.application_outcome
+    WHERE is_paid
+    GROUP BY 1, 2, 3
+)
+SELECT ch.channel_key,
+       ch.channel_name,
+       pr.program_lineage,
+       m.month_start,
+       coalesce(s.spend_kes, 0) AS spend_kes,
+       coalesce(l.leads, 0) AS leads,
+       coalesce(e.enrolled, 0) AS enrolled
+FROM dw.dim_channel ch
+CROSS JOIN programs pr
+CROSS JOIN months m
+LEFT JOIN spend s ON (s.channel_key, s.program_lineage, s.month_start)
+                   = (ch.channel_key, pr.program_lineage, m.month_start)
+LEFT JOIN leads l ON (l.channel_key, l.program_lineage, l.month_start)
+                   = (ch.channel_key, pr.program_lineage, m.month_start)
+LEFT JOIN enrolled e ON (e.channel_key, e.program_lineage, e.month_start)
+                      = (ch.channel_key, pr.program_lineage, m.month_start)
+WHERE ch.is_paid
+WITH DATA;
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_channel_month_program
+    ON mart.channel_month_program (channel_key, program_lineage, month_start);

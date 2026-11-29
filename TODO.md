@@ -145,7 +145,7 @@ Legend: `[ ]` open, `[x]` done.
 - [x] 10.2 Data-access layer (all SQL in one module / `.sql` files; callbacks call functions only)
 - [x] 10.3 Shared filters (intake, program, date range) persisted across pages
 - [x] 10.4 Admissions funnel view (intake, program, channel)
-- [ ] 10.5 Marketing efficiency view (CPL, cost per enrolled, monthly trend + rolling avg)
+- [x] 10.5 Marketing efficiency view (CPL, cost per enrolled, monthly trend + rolling avg)
 - [ ] 10.6 Revenue view (collected vs outstanding by intake, KES)
 - [ ] 10.7 (Optional) Time-to-convert view for business question 4
 - [x] 10.8 "Data last refreshed" + latest pipeline status banner on every page
