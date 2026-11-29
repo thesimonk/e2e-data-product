@@ -87,6 +87,7 @@ def test_cli_returns_1_when_the_run_fails(monkeypatch):
         raise RuntimeError("source missing")
 
     sent = []
+    monkeypatch.setenv("PSEUDONYM_KEY", "test-key")  # do not depend on a local .env
     monkeypatch.setattr(cli, "run_pipeline", boom)
     monkeypatch.setattr(cli, "make_engine", lambda url: FakeEngine())
     monkeypatch.setattr(cli.Alerter, "send", lambda self, subject, body: sent.append(body))
@@ -98,3 +99,13 @@ def test_cli_returns_1_when_the_run_fails(monkeypatch):
 def test_cli_rejects_unknown_trigger():
     with pytest.raises(SystemExit):
         cli.main(["run", "--trigger", "whenever"])
+
+
+def test_cli_refuses_to_run_without_a_pseudonym_key(monkeypatch):
+    sent = []
+    monkeypatch.setenv("PSEUDONYM_KEY", "")
+    monkeypatch.setattr(cli, "make_engine", lambda url: FakeEngine())
+    monkeypatch.setattr(cli.Alerter, "send", lambda self, subject, body: sent.append(body))
+
+    assert cli.main(["run"]) == 1
+    assert "PSEUDONYM_KEY must be set" in sent[0]
