@@ -190,4 +190,4 @@ Legend: `[ ]` open, `[x]` done.
 
 - [x] 14.1 Final check against the PDF's submission list (every bullet ticked)
 - [ ] 14.2 Grant reviewers read access (repo is currently **private**)
-- [ ] 14.3 Demo prep: walk one stakeholder question from source data to chart
+- [x] 14.3 Demo prep: walk one stakeholder question from source data to chart
