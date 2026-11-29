@@ -262,3 +262,82 @@ class DataAccess:
             """,
             filters,
         )
+
+    # ------------------------------------------------------------ time to convert
+
+    def timing(self, filters: Filters) -> pd.DataFrame:
+        """Median and 90th percentile days per step, by program. Definitions match
+        sql/queries/q4_time_to_convert_by_program.sql. The date range filters the applied date;
+        applications whose applied date was blanked are left out."""
+        return self._cached(
+            "timing",
+            """
+            WITH d AS (
+                SELECT a.program_lineage,
+                       a.applied_date - a.first_lead_date AS lead_to_application,
+                       a.first_payment_date - a.applied_date AS application_to_payment,
+                       a.first_payment_date - a.first_lead_date AS lead_to_payment
+                FROM mart.application_outcome a
+                JOIN dw.dim_intake i USING (intake_key)
+                WHERE a.applied_date IS NOT NULL
+                  AND (:all_intakes OR i.intake_code = ANY(:intakes))
+                  AND (:all_programs OR a.program_lineage = ANY(:programs))
+                  AND a.applied_date BETWEEN :date_from AND :date_to
+            )
+            SELECT p.program_name, s.step, s.people, s.median_days, s.p90_days
+            FROM (
+                SELECT program_lineage, 'Lead to application' AS step, 1 AS step_order,
+                       count(lead_to_application) AS people,
+                       percentile_cont(0.5) WITHIN GROUP (ORDER BY lead_to_application)
+                           AS median_days,
+                       percentile_cont(0.9) WITHIN GROUP (ORDER BY lead_to_application)
+                           AS p90_days
+                FROM d GROUP BY 1
+                UNION ALL
+                SELECT program_lineage, 'Application to first payment', 2,
+                       count(application_to_payment),
+                       percentile_cont(0.5) WITHIN GROUP (ORDER BY application_to_payment),
+                       percentile_cont(0.9) WITHIN GROUP (ORDER BY application_to_payment)
+                FROM d GROUP BY 1
+                UNION ALL
+                SELECT program_lineage, 'Lead to first payment', 3,
+                       count(lead_to_payment),
+                       percentile_cont(0.5) WITHIN GROUP (ORDER BY lead_to_payment),
+                       percentile_cont(0.9) WITHIN GROUP (ORDER BY lead_to_payment)
+                FROM d GROUP BY 1
+            ) s
+            JOIN dw.dim_program p ON p.program_lineage = s.program_lineage AND p.is_current
+            ORDER BY p.program_name, s.step_order
+            """,
+            filters,
+        )
+
+    # ------------------------------------------------------------ data quality
+
+    def quality_checks(self) -> pd.DataFrame:
+        """Check results from the latest run, failures and warnings first. Never cached."""
+        return self._query(
+            """
+            SELECT q.check_name, q.check_type, q.severity, q.passed, q.observed,
+                   q.details::json->>'description' AS description
+            FROM ops.dq_result q
+            WHERE q.run_id = (SELECT run_id FROM ops.pipeline_run
+                              ORDER BY started_at DESC LIMIT 1)
+            ORDER BY q.passed, q.severity, q.check_name
+            """
+        )
+
+    def rejects_summary(self) -> pd.DataFrame:
+        """Rows rejected by the latest successful run, counted by source and reason. Counts only:
+        the rejected rows contain personal data and stay in ops.rejects."""
+        return self._cached(
+            "rejects_summary",
+            """
+            SELECT source_name, reason_code, count(*) AS rows_rejected
+            FROM ops.rejects
+            WHERE last_run_id = (SELECT run_id FROM ops.pipeline_run WHERE status = 'success'
+                                 ORDER BY finished_at DESC LIMIT 1)
+            GROUP BY 1, 2
+            ORDER BY 3 DESC
+            """,
+        )

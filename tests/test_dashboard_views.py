@@ -209,3 +209,61 @@ def test_revenue_tab_renders_for_finance(loaded):
 
     assert "Collected versus outstanding fees by intake (KES)" in body
     assert "Cash received per month" in body
+
+
+def test_timing_matches_reference_query(data, loaded):
+    df = data.timing(Filters()).set_index(["program_name", "step"])
+    for ref in reference(loaded, "q4_time_to_convert_by_program.sql"):
+        name = ref["program_name"]
+        mine = df.loc[(name, "Lead to application"), "median_days"]
+        theirs = ref["median_lead_to_application_days"]
+        assert (pd.isna(mine) and theirs is None) or mine == theirs
+        assert df.loc[(name, "Lead to first payment"), "people"] == ref["people_lead_to_payment"]
+
+
+def test_quality_view_counts_rejects_without_showing_rows(data, loaded):
+    rejects = data.rejects_summary().set_index(["source_name", "reason_code"])["rows_rejected"]
+    assert rejects.to_dict() == {
+        ("leads", "UNKNOWN_PROGRAM"): 1,
+        ("payments", "DUPLICATE_ROW"): 1,
+        ("payments", "UNKNOWN_STUDENT"): 1,
+    }
+    checks = data.quality_checks()
+    assert set(checks.loc[~checks["passed"], "severity"]) == {"warning"}
+
+    body = render_tab(client_for(loaded, "director", "pw-a"), "quality")
+    assert "Rows set aside by the latest successful run" in body
+    assert "faith.achieng" not in body  # the rejected lead's email is never shown
+
+
+def test_every_tab_renders_for_admin(loaded, tmp_path):
+    settings = Settings(
+        _env_file=None, flask_secret_key=SecretStr("s"), app_users=SecretStr("root:admin:pw")
+    )
+    client = create_app(settings, loaded).test_client()
+    client.post("/login", data={"username": "root", "password": "pw"})
+    for tab in ("funnel", "marketing", "revenue", "timing", "quality"):
+        assert "You do not have access" not in render_tab(client, tab)
+
+
+def test_filters_with_no_data_show_the_empty_message(loaded):
+    client = client_for(loaded, "cfo", "pw-f")
+    for tab in ("funnel", "marketing", "revenue", "timing"):
+        payload_body = render_tab_with(client, tab, intakes=["2030-01"], start="2030-01-01")
+        assert "No data for these filters" in payload_body, tab
+
+
+def render_tab_with(client, tab, intakes=None, start=None):
+    payload = {
+        "output": "view.children",
+        "outputs": {"id": "view", "property": "children"},
+        "inputs": [
+            {"id": "tabs", "property": "value", "value": tab},
+            {"id": "filter-intake", "property": "value", "value": intakes},
+            {"id": "filter-program", "property": "value", "value": None},
+            {"id": "filter-dates", "property": "start_date", "value": start},
+            {"id": "filter-dates", "property": "end_date", "value": None},
+        ],
+        "changedPropIds": ["filter-intake.value"],
+    }
+    return json.dumps(client.post("/_dash-update-component", json=payload).get_json())

@@ -147,11 +147,11 @@ Legend: `[ ]` open, `[x]` done.
 - [x] 10.4 Admissions funnel view (intake, program, channel)
 - [x] 10.5 Marketing efficiency view (CPL, cost per enrolled, monthly trend + rolling avg)
 - [x] 10.6 Revenue view (collected vs outstanding by intake, KES)
-- [ ] 10.7 (Optional) Time-to-convert view for business question 4
+- [x] 10.7 (Optional) Time-to-convert view for business question 4
 - [x] 10.8 "Data last refreshed" + latest pipeline status banner on every page
 - [ ] 10.9 Caching + pre-aggregated materialised views; measure < 2 s per view on 1M rows
-- [ ] 10.10 Empty, loading and no-data states
-- [ ] 10.11 Chart standards: titles, labelled axes, KES units, sensible defaults, no decorative chart types
+- [x] 10.10 Empty, loading and no-data states
+- [x] 10.11 Chart standards: titles, labelled axes, KES units, sensible defaults, no decorative chart types
 - [x] 10.12 Basic auth + roles (finance vs admissions); revenue view restricted to finance; documented SSO hook
 - [ ] 10.13 App tests (DAL + route smoke tests + auth/role test)
 - [ ] 10.14 `docs/user_guide.md` (one page; metric definitions identical to SQL)
