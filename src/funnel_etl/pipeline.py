@@ -10,7 +10,7 @@ from sqlalchemy import Connection, Engine
 
 from funnel_etl.config import PipelineConfig
 from funnel_etl.extract import extract_source
-from funnel_etl.identity import resolve_identities
+from funnel_etl.identity import person_token, resolve_identities
 from funnel_etl.load import load_warehouse, refresh_marts
 from funnel_etl.log import log_event, log_step
 from funnel_etl.mapping import NameMapper
@@ -39,6 +39,9 @@ from funnel_etl.transform import (
     write_staging,
 )
 
+# Used by tests and local experiments only; the CLI and scheduler always pass PSEUDONYM_KEY.
+DEV_PSEUDONYM_KEY = "development-only-key"
+
 
 @dataclass
 class RunResult:
@@ -66,6 +69,7 @@ def _transform(
     as_of: date,
     run_id: str,
     counts: dict,
+    pseudonym_key: str,
 ) -> None:
     mapper = NameMapper(config)
 
@@ -105,6 +109,7 @@ def _transform(
     leads.clean, apps.clean, people = resolve_identities(leads.clean, apps.clean)
     _stage(conn, "leads", leads, run_id, len(leads_raw), counts)
     _stage(conn, "applications", apps, run_id, len(apps_raw), counts)
+    people["person_token"] = [person_token(k, pseudonym_key) for k in people["identity_key"]]
     write_staging(conn, "people", people)
     log_step("identity", "people", rows_in=len(leads.clean) + len(apps.clean), rows_out=len(people))
     counts["people"] = {"rows_out": len(people)}
@@ -143,6 +148,7 @@ def run_pipeline(
     data_dir: Path,
     as_of: date,
     trigger: str = "manual",
+    pseudonym_key: str = DEV_PSEUDONYM_KEY,
 ) -> RunResult:
     """Run the pipeline once.
 
@@ -160,7 +166,7 @@ def run_pipeline(
                     "rows_in": result.rows_read,
                     "rows_out": result.rows_inserted,
                 }
-            _transform(conn, config, as_of, run_id, step_counts["transform"])
+            _transform(conn, config, as_of, run_id, step_counts["transform"], pseudonym_key)
             step_counts["load"] = load_warehouse(conn, config, NameMapper(config))
             checks = _quality(conn, config, as_of, step_counts)
             refresh_marts(conn)  # only after the checks pass

@@ -44,10 +44,12 @@ CREATE TABLE IF NOT EXISTS dw.dim_person (
     email         text,                  -- normalised (trimmed, lower-case)
     phone         text,                  -- E.164, e.g. +254712345678
     full_name     text,
+    person_token  text        NOT NULL,  -- keyed pseudonym shown to analysts instead of contacts
     created_at    timestamptz NOT NULL DEFAULT now(),
     updated_at    timestamptz NOT NULL DEFAULT now(),
     CONSTRAINT pk_dim_person PRIMARY KEY (person_key),
     CONSTRAINT uq_dim_person_identity_key UNIQUE (identity_key),
+    CONSTRAINT uq_dim_person_person_token UNIQUE (person_token),
     CONSTRAINT ck_dim_person_contact CHECK (email IS NOT NULL OR phone IS NOT NULL),
     CONSTRAINT ck_dim_person_identity CHECK (
         identity_key = CASE WHEN email IS NOT NULL THEN 'email:' || email ELSE 'phone:' || phone END

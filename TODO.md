@@ -131,13 +131,13 @@ Legend: `[ ]` open, `[x]` done.
 ## Phase 9: Tests (Task 2.4)
 
 - [x] 9.1 pytest setup + small fixture CSVs seeding each edge case
-- [ ] 9.2 Unit tests: email, phone, dates, program, channel, campaign match, spend parsing, FX, refunds, status, intake attribution, dedup
-- [ ] 9.3 Integration test: full pipeline on fixture against Postgres, assert final tables
+- [x] 9.2 Unit tests: email, phone, dates, program, channel, campaign match, spend parsing, FX, refunds, status, intake attribution, dedup
+- [x] 9.3 Integration test: full pipeline on fixture against Postgres, assert final tables
 - [x] 9.4 Idempotency test (run twice -> same state)
 - [x] 9.5 Incremental upsert test
 - [x] 9.6 DQ critical-failure test (raises + alert called)
-- [ ] 9.7 Analytical query tests (known answers on fixture)
-- [ ] 9.8 Single documented test command (`make test`)
+- [x] 9.7 Analytical query tests (known answers on fixture)
+- [x] 9.8 Single documented test command (`make test`)
 
 ## Phase 10: BI app & dashboard (Part 3)
 
@@ -161,16 +161,16 @@ Legend: `[ ]` open, `[x]` done.
 - [x] 11.1 `Dockerfile` (slim, non-root, pinned deps)
 - [x] 11.2 `docker-compose.yml`: db + pipeline + web, healthchecks, one command (`docker compose up`)
 - [x] 11.3 DB bootstrap (DDL, roles, grants) on first start
-- [ ] 11.4 Config via env vars only; `.env.example`; verify no secrets in Git
+- [x] 11.4 Config via env vars only; `.env.example`; verify no secrets in Git
 - [x] 11.5 GitHub Actions: ruff lint, pytest (Postgres service), Docker build: every push
-- [ ] 11.6 README **Release and rollback** section (dev -> staging -> prod, image tags, migrations, rollback)
+- [x] 11.6 README **Release and rollback** section (dev -> staging -> prod, image tags, migrations, rollback)
 - [ ] 11.7 Clean-machine verification: fresh clone -> README steps -> working dashboard
 
 ## Phase 12: Governance & cloud (Tasks 4.2, 4.3)
 
 - [ ] 12.1 `docs/governance.md` Q1: Kenya Data Protection Act 2019 / ODPC principles -> minimisation, purpose limitation, retention, access control
 - [ ] 12.2 Q2: keyed pseudonymisation (HMAC-SHA256 with secret key): trade-off on dedup, re-identification path with access log, SQL view example
-- [ ] 12.3 Implement the pseudonymised analyst view + roles in DDL (concrete example backing Q2/Q3)
+- [x] 12.3 Implement the pseudonymised analyst view + roles in DDL (concrete example backing Q2/Q3)
 - [ ] 12.4 Q3: who sees finance data; DB grants/row-level security + app RBAC
 - [ ] 12.5 Q4: DQ incident already on leadership dashboards: detect, first three actions, prevent recurrence
 - [ ] 12.6 Q5: erasure request (~200 words): search, delete/anonymise/keep, block reload, proof of completion

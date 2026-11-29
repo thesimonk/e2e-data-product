@@ -14,9 +14,22 @@ The result is an identity_key on every lead and application and one row per pers
 
 from __future__ import annotations
 
+import hashlib
+import hmac
+
 import pandas as pd
 
 PEOPLE_COLUMNS = ["identity_key", "email", "phone", "full_name"]
+
+
+def person_token(identity_key: str, key: str) -> str:
+    """Keyed pseudonym for a person: HMAC-SHA256 of their identity key.
+
+    Analysts see this instead of names, emails and phones. Unlike a plain hash it cannot be
+    reversed by hashing a list of known emails, because that also needs the secret key.
+    The same person always gets the same token, so counts and joins still work.
+    """
+    return hmac.new(key.encode(), identity_key.encode(), hashlib.sha256).hexdigest()
 
 
 def email_key(email: str) -> str:

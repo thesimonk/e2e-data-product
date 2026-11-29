@@ -67,6 +67,7 @@ CREATE TABLE IF NOT EXISTS staging.people (
     email         text,
     phone         text,
     full_name     text,
+    person_token  text NOT NULL,  -- keyed pseudonym (HMAC-SHA256), see identity.py
     CONSTRAINT pk_staging_people PRIMARY KEY (identity_key)
 );
 

@@ -32,8 +32,13 @@ def execute_run(settings: Settings, trigger: str = "manual", alert: bool = True)
     """
     engine = make_engine(settings.database_url)
     try:
+        key = settings.pseudonym_key.get_secret_value()
+        if not key:
+            raise RuntimeError("PSEUDONYM_KEY must be set")
         config = load_config(settings.pipeline_config)
-        result = run_pipeline(engine, config, settings.data_dir, settings.today, trigger)
+        result = run_pipeline(
+            engine, config, settings.data_dir, settings.today, trigger, pseudonym_key=key
+        )
     except Exception as exc:
         if not alert:
             raise

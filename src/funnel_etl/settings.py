@@ -45,6 +45,10 @@ class Settings(BaseSettings):
     app_users: SecretStr = SecretStr("")
     cache_timeout_seconds: int = 3600
 
+    # Secret for keyed pseudonymisation (HMAC) of people. Lives only in the environment, never
+    # in the database, so database access alone cannot link a token back to a person.
+    pseudonym_key: SecretStr = SecretStr("")
+
     @property
     def database_url(self) -> str:
         password = self.postgres_password.get_secret_value()

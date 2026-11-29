@@ -32,8 +32,9 @@ ALTER TABLE person_copy ADD COLUMN identity_key text;
 UPDATE person_copy
 SET identity_key = CASE WHEN email IS NOT NULL THEN 'email:' || email ELSE 'phone:' || phone END;
 
-INSERT INTO dw.dim_person (identity_key, email, phone, full_name)
-SELECT identity_key, email, phone, full_name FROM person_copy;
+-- synthetic copies get a unique placeholder token (they are not real people)
+INSERT INTO dw.dim_person (identity_key, email, phone, full_name, person_token)
+SELECT identity_key, email, phone, full_name, 'perf-' || md5(identity_key) FROM person_copy;
 
 CREATE TEMP TABLE person_map AS
 SELECT pc.original_key, pc.k, p.person_key AS copy_key

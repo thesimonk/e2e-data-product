@@ -105,15 +105,17 @@ _MERGES: dict[str, str] = {
         WHERE ref_program_fee.fee_kes IS DISTINCT FROM EXCLUDED.fee_kes
     """,
     "dim_person": """
-        INSERT INTO dw.dim_person (identity_key, email, phone, full_name)
-        SELECT identity_key, email, phone, full_name FROM staging.people
+        INSERT INTO dw.dim_person (identity_key, email, phone, full_name, person_token)
+        SELECT identity_key, email, phone, full_name, person_token FROM staging.people
         ON CONFLICT (identity_key) DO UPDATE SET
             email = EXCLUDED.email,
             phone = EXCLUDED.phone,
             full_name = EXCLUDED.full_name,
+            person_token = EXCLUDED.person_token,
             updated_at = now()
-        WHERE (dim_person.email, dim_person.phone, dim_person.full_name)
-            IS DISTINCT FROM (EXCLUDED.email, EXCLUDED.phone, EXCLUDED.full_name)
+        WHERE (dim_person.email, dim_person.phone, dim_person.full_name, dim_person.person_token)
+            IS DISTINCT FROM
+              (EXCLUDED.email, EXCLUDED.phone, EXCLUDED.full_name, EXCLUDED.person_token)
     """,
     "fct_lead": """
         INSERT INTO dw.fct_lead (
