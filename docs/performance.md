@@ -86,8 +86,8 @@ first payment date) is shared by Q2's view and by the dashboard's funnel and rev
 
 | | |
 | --- | --- |
-| **Write cost** | Refreshing both views takes about 10 s per pipeline run at 1M leads (under 1 s on the real 20k). The pipeline run gets that much longer; nothing else slows down. |
-| **Storage** | `mart.application_outcome` 48 MB, `mart.channel_month` 40 kB: about a quarter of `fct_lead`'s 191 MB. |
+| **Write cost** | Refreshing all five marts takes about 15 s per pipeline run at 1M leads: 9.5 s for `application_outcome`, under 2.5 s for each of the others (under 1 s in total on the real 20k). The pipeline run gets that much longer; nothing else slows down. |
+| **Storage** | `mart.application_outcome` 50 MB, the other four marts under 2 MB together: about a quarter of `fct_lead`'s 191 MB. |
 | **Refresh strategy** | `REFRESH MATERIALIZED VIEW CONCURRENTLY` at the end of every pipeline run, inside the run's transaction and only after the data-quality checks pass. A failed run leaves the views on the last good load. `CONCURRENTLY` (enabled by a unique index on each view) means dashboard reads are never blocked during the refresh. |
 | **Staleness** | The views are exactly as fresh as the warehouse: they change in the same commit as the load. With the weekly schedule, numbers can be up to a week old, which is the same as before. If a source ever arrived more often, the refresh would simply run with it. |
 
